@@ -1,12 +1,22 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from typing import List
+from app.src.users.routes import router as user_router
+from sqlalchemy.orm import Session
+from app.core.database import SessionLocal, engine, Base
 
 app = FastAPI()
+
+app.include_router(user_router)
+
+Base.metadata.create_all(bind=engine)
 
 origins = [
     "http://localhost:5173",
     "localhost:5173"
 ]
+
+
 
 app.add_middleware(
     CORSMiddleware,
