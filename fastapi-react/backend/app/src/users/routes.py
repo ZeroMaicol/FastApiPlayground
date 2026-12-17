@@ -1,5 +1,5 @@
 from app.src.users import models, schemas
-from fastapi import APIRouter, FastAPI, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from typing import List
 from sqlalchemy.orm import Session
 from app.core.database import get_db

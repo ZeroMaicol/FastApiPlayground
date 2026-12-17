@@ -1,22 +1,24 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List
 from app.src.users.routes import router as user_router
-from sqlalchemy.orm import Session
-from app.core.database import SessionLocal, engine, Base
+from app.src.customers.routes import router as customer_router
+from app.core.database import engine, Base
 
-app = FastAPI()
-
-app.include_router(user_router)
+app = FastAPI(
+   title="FastApi-Playground",
+   description="A project to learn the basics",
+   version="1.0.0"
+)
 
 Base.metadata.create_all(bind=engine)
+
+app.include_router(user_router)
+app.include_router(customer_router)
 
 origins = [
     "http://localhost:5173",
     "localhost:5173"
 ]
-
-
 
 app.add_middleware(
     CORSMiddleware,
@@ -28,7 +30,13 @@ app.add_middleware(
 
 @app.get("/", tags=["root"])
 async def read_root() -> dict:
-    return {"message": "Welcome to your todo list."}
+    return {"message": "Welcome to your FastApi playground."}
+
+@app.get("/health")
+async def health_check():
+   return {
+      "status": "ok"
+   }
 
 todos = [
     {
