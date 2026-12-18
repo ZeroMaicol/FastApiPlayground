@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import patch
+from sqlalchemy.exc import IntegrityError
 
 from app.src.customers.models import IndividualCustomer, BusinessCustomer, Customer
 from app.src.customers.schemas import IndividualCustomerCreate, BusinessCustomerCreate
@@ -197,3 +198,24 @@ def test_create_individual_with_existing_tax(db_session):
 
     with pytest.raises(CustomerAlreadyExistsError):
         create_individual_customer(db_session, customer_existing_tax)
+
+def test_integrity_error_individual_customer_creation(db_session):
+    test_error = "Email o codice fiscale già presenti"
+    customer_data = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="AAAMRA80A01A501U",
+        email="rollback@example.com"
+    )
+    def commit_with_error():
+        raise IntegrityError("INSERT", {}, Exception(test_error))
+    
+    with patch.object(db_session, "commit", side_effect=commit_with_error):
+        with pytest.raises(CustomerAlreadyExistsError, match=test_error):
+            create_individual_customer(db_session, customer_data)
+    
+    customer = db_session.query(Customer).filter_by(
+        email="rollback@example.com"
+    ).first()
+    
+    assert customer is None

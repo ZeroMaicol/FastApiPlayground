@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 from app.src.customers.exceptions import CustomerAlreadyExistsError
+from sqlalchemy.exc import IntegrityError
 
 from app.src.customers.models import (
     Customer,
@@ -80,6 +81,11 @@ def create_individual_customer(
         db.commit()
         db.refresh(customer)
         return customer
+    except IntegrityError as error:
+        db.rollback()
+        raise CustomerAlreadyExistsError(
+            "Email o codice fiscale già presenti"
+        ) from error
     except Exception:
         db.rollback()
         raise
@@ -111,6 +117,11 @@ def create_business_customer(
         db.commit()
         db.refresh(customer)
         return customer
+    except IntegrityError as error:
+        db.rollback()
+        raise CustomerAlreadyExistsError(
+            "Email o partita iva già presenti"
+        ) from error
     except Exception:
         db.rollback()
         raise
