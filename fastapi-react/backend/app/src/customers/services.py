@@ -27,6 +27,33 @@ def _check_existing_email(
             "Esiste già un cliente con questa email"
         )
 
+def _check_existing_tax_code(
+        db: Session, 
+        tax_code: str
+) -> None:
+    existing_customer = db.query(IndividualCustomer).filter(
+        IndividualCustomer.tax_code == tax_code
+    ).first()
+
+    if existing_customer:
+        raise CustomerAlreadyExistsError(
+            "Esiste già un cliente con questo codice fiscale"
+        )
+
+def _check_existing_vat_number(
+        db: Session, 
+        vat_number: str
+) -> None:
+    existing_customer = db.query(BusinessCustomer).filter(
+        BusinessCustomer.vat_number == vat_number
+    ).first()
+
+    if existing_customer:
+        raise CustomerAlreadyExistsError(
+            "Esiste già un cliente con questa partita iva"
+        )
+
+
 
 def create_individual_customer(
         db: Session, 
@@ -34,6 +61,7 @@ def create_individual_customer(
 ) -> Customer:
     try:
         _check_existing_email(db, customer_data.email)
+        _check_existing_tax_code(db, customer_data.tax_code)
         customer = Customer(
             customer_type="individual",
             email=customer_data.email,
@@ -63,6 +91,7 @@ def create_business_customer(
 ) -> Customer:
     try:
         _check_existing_email(db, customer_data.email)
+        _check_existing_vat_number(db, customer_data.vat_number)
         customer = Customer(
             customer_type="business",
             email=customer_data.email,

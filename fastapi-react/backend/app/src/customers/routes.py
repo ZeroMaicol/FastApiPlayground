@@ -1,79 +1,57 @@
-from app.src.customers import schemas
 from fastapi import APIRouter, status, HTTPException, Depends
 from app.core.database import get_db
 from sqlalchemy.orm import Session
-from app.src.customers.models import Customer as CustomerModel
+
+from app.src.customers.schemas import (
+    IndividualCustomerResponse, IndividualCustomerCreate,
+    BusinessCustomerResponse, BusinessCustomerCreate
+)
+from app.src.customers.services import (
+    create_individual_customer as create_individual_customer_service,
+    create_business_customer as create_business_customer_service
+)
+from app.src.customers.exceptions import CustomerAlreadyExistsError
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
 """CREATE"""
-@router.post("/", response_model=schemas.CustomerResponse, status_code=status.HTTP_201_CREATED)
-def create_customer(customer: schemas.CustomerCreate, db: Session = Depends(get_db)):
-    existing_customer = db.query(CustomerModel).filter(
-        CustomerModel.email == customer.email
-    ).first()
-    if existing_customer:
+@router.post("/individual", response_model=IndividualCustomerResponse, status_code=status.HTTP_201_CREATED)
+def create_individual_customer(customer_data: IndividualCustomerCreate, db: Session = Depends(get_db)):
+    try:
+        customer = create_individual_customer_service(db, customer_data)
+        return {
+            "id": customer.id,
+            "customer_type": customer.customer_type,
+            "email": customer.email,
+            "phone": customer.phone,
+            "address": customer.address,
+            "first_name": customer.individual.first_name,
+            "last_name": customer.individual.last_name,
+            "tax_code": customer.individual.tax_code
+        }
+    except CustomerAlreadyExistsError as exist_error:
         raise HTTPException(
-            status_code=400,
-            detail="Email is already registered"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exist_error)
         )
-    new_customer = CustomerModel(**customer.model_dump())
-    db.add(new_customer)
-    db.commit()
-    db.refresh(new_customer)
-    return new_customer
 
-"""GET ALL"""
-@router.get("/", response_model=list[schemas.CustomerResponse])
-def get_customers(db: Session = Depends(get_db)):
-    return db.query(CustomerModel).all()
-
-"""GET BY ID"""
-@router.get("/{customer_id}", response_model=schemas.CustomerResponse)
-def get_customer(customer_id: int, db: Session = Depends(get_db)):
-    customer = db.query(CustomerModel).filter(CustomerModel.id == customer_id).first()
-    if not customer:
-        raise HTTPException(status_code=404, detail="Customer not found")
-    return customer
-
-"""UPDATE"""
-@router.put("/{customer_id}", response_model=schemas.CustomerResponse)
-def update_customer(customer_id: int, customer_data: schemas.CustomerUpdate, db: Session = Depends(get_db)):
-    customer = db.query(CustomerModel).filter(CustomerModel.id == customer_id).first()
-    if not customer:
-        raise HTTPException(status_code=404, detail="Customer not found")
-    update_data = customer_data.model_dump()
-    if "email" in update_data:
-        existing = db.query(CustomerModel).filter(CustomerModel.email == update_data["email"], CustomerModel.id != customer_id).first()
-        if existing:
-            raise HTTPException(status_code=400, detail="Email already registered")
-    for key, value in update_data.items():
-        setattr(customer, key, value)
-    db.commit()
-    db.refresh(customer)
-    return customer
-
-"""PATCH"""
-@router.patch("/{customer_id}", response_model=schemas.CustomerResponse)
-def patch_customer(customer_id: int, customer_data: schemas.CustomerPartialUpdate, db: Session = Depends(get_db)):
-    customer = db.query(CustomerModel).filter(CustomerModel.id == customer_id).first()
-    if not customer:
-        raise HTTPException(status_code=404, detail="Customer not found")
-    update_data = customer_data.model_dump(exclude_unset=True)
-    if "email" in update_data:
-        existing = db.query(CustomerModel).filter(CustomerModel.email == update_data["email"], CustomerModel.id != customer_id).first()
-        if existing:
-            raise HTTPException(status_code=400, detail="Email already registered")
-    for key, value in update_data.items():
-        setattr(customer, key, value)
-    db.commit()
-    db.refresh(customer)
-    return customer
-
-@router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_customer(customer_id: int, db: Session = Depends(get_db)):
-    customer = db.query(CustomerModel).filter(CustomerModel.id == customer_id).first()
-    if not customer:
-        raise HTTPException(status_code=404, detail="Customer not found")
-    db.delete(customer)
-    db.commit()
+@router.post("/business", response_model=BusinessCustomerResponse, status_code=status.HTTP_201_CREATED)
+def create_business_customer(customer_data: BusinessCustomerCreate, db: Session = Depends(get_db)):
+    try:
+        customer = create_business_customer_service(db, customer_data)
+        return {
+            "id": customer.id,
+            "customer_type": customer.customer_type,
+            "email": customer.email,
+            "phone": customer.phone,
+            "address": customer.address,
+            "business_name": customer.business.business_name,
+            "vat_number": customer.business.vat_number,
+            "pec": customer.business.pec,
+            "sdi_code": customer.business.sdi_code
+        }
+    except CustomerAlreadyExistsError as exist_error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exist_error)
+        )
