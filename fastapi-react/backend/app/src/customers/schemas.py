@@ -1,24 +1,33 @@
 from pydantic import BaseModel, EmailStr, ConfigDict
 
 class CustomerBase(BaseModel):
-    name: str
     email: EmailStr
     phone: str | None = None
     address: str | None = None
 
-class CustomerCreate(CustomerBase):
-    pass
+class IndividualCustomerCreate(CustomerBase):
+    first_name: str
+    last_name: str
+    tax_code: str
 
-class CustomerUpdate(CustomerBase):
-    phone: str
-    address: str
-
-class CustomerPartialUpdate(BaseModel):
-    name: str | None = None
-    email: EmailStr | None = None
-    phone: str | None = None
-    address: str | None = None
+class BusinessCustomerCreate(CustomerBase):
+    business_name: str
+    vat_number: str
+    pec: EmailStr | None = None
+    sdi_code: str | None = None
 
 class CustomerResponse(CustomerBase):
     id: int
+    customer_type: str
     model_config = ConfigDict(from_attributes=True)
+
+class IndividualCustomerResponse(CustomerResponse):
+    first_name: str
+    last_name: str
+    tax_code: str
+    
+class BusinessCustomerResponse(CustomerResponse):
+    business_name: str
+    vat_number: str
+    pec: EmailStr | None = None
+    sdi_code: str | None = None
