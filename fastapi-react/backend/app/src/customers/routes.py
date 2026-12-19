@@ -3,32 +3,55 @@ from app.core.database import get_db
 from sqlalchemy.orm import Session
 
 from app.src.customers.schemas import (
-    IndividualCustomerResponse, IndividualCustomerCreate,
-    BusinessCustomerResponse, BusinessCustomerCreate
+    IndividualCustomerResponse, IndividualCustomerCreate, IndividualCustomerUpdate,
+    BusinessCustomerResponse, BusinessCustomerCreate, BusinessCustomerUpdate
 )
 from app.src.customers.services import (
     create_individual_customer as create_individual_customer_service,
-    create_business_customer as create_business_customer_service
+    create_business_customer as create_business_customer_service,
+    get_customers as get_customers_service,
+    get_customer_by_id as get_customer_by_id_service,
+    update_customer as update_customer_service
 )
-from app.src.customers.exceptions import CustomerAlreadyExistsError
+
+from app.src.customers.models import Customer
+
+from app.src.customers.exceptions import CustomerAlreadyExistsError, CustomerTypeMismatchError
 
 router = APIRouter(prefix="/customers", tags=["customers"])
+
+def _customer_to_response(customer_data: Customer) -> IndividualCustomerResponse | BusinessCustomerResponse:
+    if customer_data.customer_type == "individual":
+        return IndividualCustomerResponse(
+            id=customer_data.id,
+            customer_type="individual",
+            email=customer_data.email,
+            phone=customer_data.phone,
+            address=customer_data.address,
+            first_name=customer_data.individual.first_name,
+            last_name=customer_data.individual.last_name,
+            tax_code=customer_data.individual.tax_code
+        )
+    if customer_data.customer_type == "business":
+        return BusinessCustomerResponse(
+            id=customer_data.id,
+            customer_type="business",
+            email=customer_data.email,
+            phone=customer_data.phone,
+            address=customer_data.address,
+            business_name=customer_data.business.business_name,
+            vat_number=customer_data.business.vat_number,
+            pec=customer_data.business.pec,
+            sdi_code=customer_data.business.sdi_code
+        )
+    raise ValueError("Tipologia di cliente non supportata")
 
 """CREATE"""
 @router.post("/individual", response_model=IndividualCustomerResponse, status_code=status.HTTP_201_CREATED)
 def create_individual_customer(customer_data: IndividualCustomerCreate, db: Session = Depends(get_db)):
     try:
         customer = create_individual_customer_service(db, customer_data)
-        return {
-            "id": customer.id,
-            "customer_type": customer.customer_type,
-            "email": customer.email,
-            "phone": customer.phone,
-            "address": customer.address,
-            "first_name": customer.individual.first_name,
-            "last_name": customer.individual.last_name,
-            "tax_code": customer.individual.tax_code
-        }
+        return _customer_to_response(customer)
     except CustomerAlreadyExistsError as exist_error:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -39,19 +62,51 @@ def create_individual_customer(customer_data: IndividualCustomerCreate, db: Sess
 def create_business_customer(customer_data: BusinessCustomerCreate, db: Session = Depends(get_db)):
     try:
         customer = create_business_customer_service(db, customer_data)
-        return {
-            "id": customer.id,
-            "customer_type": customer.customer_type,
-            "email": customer.email,
-            "phone": customer.phone,
-            "address": customer.address,
-            "business_name": customer.business.business_name,
-            "vat_number": customer.business.vat_number,
-            "pec": customer.business.pec,
-            "sdi_code": customer.business.sdi_code
-        }
+        return _customer_to_response(customer)
     except CustomerAlreadyExistsError as exist_error:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exist_error)
         )
+
+"""READ"""
+@router.get("/", response_model=list[IndividualCustomerResponse | BusinessCustomerResponse])
+def get_customers(db: Session = Depends(get_db)):
+    customer_list = get_customers_service(db)
+    return [_customer_to_response(customer) for customer in customer_list]
+
+@router.get("/{customer_id}", response_model=IndividualCustomerResponse | BusinessCustomerResponse)
+def get_customers_by_id(customer_id: int, db: Session = Depends(get_db)):
+    customer = get_customer_by_id_service(db, customer_id)
+    if customer:
+        return _customer_to_response(customer)
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Cliente non trovato"
+    )
+
+"""UPDATE"""
+@router.put("/{customer_id}", response_model=IndividualCustomerResponse | BusinessCustomerResponse)
+def update_customer(customer_id: int, customer_data: IndividualCustomerUpdate | BusinessCustomerUpdate, db: Session = Depends(get_db)):
+    try:
+        customer = update_customer_service(db, customer_id, customer_data)
+        if customer:
+            return _customer_to_response(customer)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Cliente non trovato"
+        )
+    except CustomerAlreadyExistsError as exist_error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exist_error)
+        )
+    except CustomerTypeMismatchError as type_error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(type_error)
+        )
+
+
+
+

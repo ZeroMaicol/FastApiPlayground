@@ -1,6 +1,7 @@
-from sqlalchemy.orm import Session
-from app.src.customers.exceptions import CustomerAlreadyExistsError
+from sqlalchemy.orm import Session, selectinload
+from app.src.customers.exceptions import CustomerAlreadyExistsError, CustomerTypeMismatchError
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
 
 from app.src.customers.models import (
     Customer,
@@ -10,51 +11,50 @@ from app.src.customers.models import (
 
 from app.src.customers.schemas import (
     IndividualCustomerCreate,
-    BusinessCustomerCreate
+    BusinessCustomerCreate,
+    IndividualCustomerUpdate,
+    BusinessCustomerUpdate
 )
 
 """inizia con _ perché sarà usata internamente al modulo"""
-"""TODO: il database può rifiutare l'inserimento se due richieste arrivano insieme su cambi unici, da fixare in futuro"""
 def _check_existing_email(
         db: Session, 
-        email: str
+        email: str,
+        customer_id: int | None = None
 ) -> None:
-    existing_customer = db.query(Customer).filter(
-        Customer.email == email
-    ).first()
-
-    if existing_customer:
+    query = select(Customer).where(Customer.email == email)
+    if customer_id is not None:
+        query = query.where(Customer.id != customer_id)
+    if db.scalars(query).first():
         raise CustomerAlreadyExistsError(
             "Esiste già un cliente con questa email"
         )
 
 def _check_existing_tax_code(
         db: Session, 
-        tax_code: str
+        tax_code: str,
+        customer_id: int | None = None
 ) -> None:
-    existing_customer = db.query(IndividualCustomer).filter(
-        IndividualCustomer.tax_code == tax_code
-    ).first()
-
-    if existing_customer:
+    query = select(IndividualCustomer).where(IndividualCustomer.tax_code == tax_code)
+    if customer_id is not None:
+        query = query.where(IndividualCustomer.customer_id != customer_id)
+    if db.scalars(query).first():
         raise CustomerAlreadyExistsError(
             "Esiste già un cliente con questo codice fiscale"
         )
 
 def _check_existing_vat_number(
         db: Session, 
-        vat_number: str
+        vat_number: str,
+        customer_id: int | None = None
 ) -> None:
-    existing_customer = db.query(BusinessCustomer).filter(
-        BusinessCustomer.vat_number == vat_number
-    ).first()
-
-    if existing_customer:
+    query = select(BusinessCustomer).where(BusinessCustomer.vat_number == vat_number)
+    if customer_id is not None:
+        query = query.where(BusinessCustomer.customer_id != customer_id)
+    if db.scalars(query).first():
         raise CustomerAlreadyExistsError(
             "Esiste già un cliente con questa partita iva"
         )
-
-
 
 def create_individual_customer(
         db: Session, 
@@ -108,10 +108,10 @@ def create_business_customer(
         db.flush()
         business = BusinessCustomer(
             customer_id=customer.id,
-            business_name = customer_data.business_name,
-            vat_number = customer_data.vat_number,
-            pec = customer_data.pec,
-            sdi_code = customer_data.sdi_code
+            business_name=customer_data.business_name,
+            vat_number=customer_data.vat_number,
+            pec=customer_data.pec,
+            sdi_code=customer_data.sdi_code
         )
         db.add(business)
         db.commit()
@@ -125,3 +125,72 @@ def create_business_customer(
     except Exception:
         db.rollback()
         raise
+
+def get_customers(
+        db: Session
+) -> list[Customer]:
+    return db.scalars(
+        select(Customer).options(
+            selectinload(Customer.individual),
+            selectinload(Customer.business)
+        )
+    ).all()
+
+def get_customer_by_id(
+        db: Session,
+        customer_id: int
+) -> Customer | None:
+    customer = db.scalars(
+        select(Customer).where(Customer.id == customer_id).options(
+            selectinload(Customer.individual),
+            selectinload(Customer.business)
+        )
+    ).first()
+    return customer
+
+def update_customer(
+        db: Session,
+        customer_id: int,
+        customer_data: IndividualCustomerUpdate | BusinessCustomerUpdate
+) -> Customer | None:
+    try:
+        customer = get_customer_by_id(db, customer_id)
+        if customer is None:
+            return None
+        _check_existing_email(db, customer_data.email, customer_id)
+        customer.email=customer_data.email
+        customer.phone=customer_data.phone
+        customer.address=customer_data.address
+        if customer.customer_type == "individual":
+            if isinstance(customer_data, IndividualCustomerUpdate):
+                _check_existing_tax_code(db, customer_data.tax_code, customer_id)
+                customer.individual.first_name=customer_data.first_name
+                customer.individual.last_name=customer_data.last_name
+                customer.individual.tax_code=customer_data.tax_code
+            else:
+                raise CustomerTypeMismatchError("Il tipo di dati non corrisponde alla tipologia del cliente")
+        elif customer.customer_type == "business":
+            if isinstance(customer_data, BusinessCustomerUpdate):
+                _check_existing_vat_number(db, customer_data.vat_number, customer_id)
+                customer.business.business_name=customer_data.business_name
+                customer.business.vat_number=customer_data.vat_number
+                customer.business.pec=customer_data.pec
+                customer.business.sdi_code=customer_data.sdi_code
+            else:
+                raise CustomerTypeMismatchError("Il tipo di dati non corrisponde alla tipologia del cliente")
+        else:
+            raise ValueError("Tipologia di cliente non supportata")
+        db.commit()
+        db.refresh(customer)
+    except IntegrityError as error:
+        db.rollback()
+        raise CustomerAlreadyExistsError(
+            "Campi unici già presenti nel sistema"
+        ) from error
+    except Exception:
+        db.rollback()
+        raise
+    return customer
+    
+
+        

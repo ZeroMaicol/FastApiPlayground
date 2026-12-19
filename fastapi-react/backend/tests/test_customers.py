@@ -3,8 +3,8 @@ from unittest.mock import patch
 from sqlalchemy.exc import IntegrityError
 
 from app.src.customers.models import IndividualCustomer, BusinessCustomer, Customer
-from app.src.customers.schemas import IndividualCustomerCreate, BusinessCustomerCreate
-from app.src.customers.services import create_individual_customer, create_business_customer
+from app.src.customers.schemas import IndividualCustomerCreate, BusinessCustomerCreate, IndividualCustomerUpdate, BusinessCustomerUpdate
+from app.src.customers.services import create_individual_customer, create_business_customer, update_customer
 from app.src.customers.exceptions import CustomerAlreadyExistsError
 
 def test_create_individual_customer(db_session): #db_session è una fixture che prende da conftest
@@ -219,3 +219,168 @@ def test_integrity_error_individual_customer_creation(db_session):
     ).first()
     
     assert customer is None
+
+def test_update_individual_with_same_mail(db_session):
+    first_customer = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="abc",
+        email="update@mail.it"
+    )
+    customer_existing_mail = IndividualCustomerUpdate(
+        email="update@mail.it",
+        phone="123123123",
+        address="via a",
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="bcd"
+    )
+    customer = create_individual_customer(db_session, first_customer)
+    customer = update_customer(db_session, customer.id, customer_existing_mail)
+    assert customer is not None
+    assert customer.email == "update@mail.it"
+    assert customer.individual.first_name == "Luigi"
+    assert customer.individual.last_name == "Verdi"
+    assert customer.individual.tax_code == "bcd"
+
+def test_update_individual_with_existing_mail(db_session):
+    first_customer = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="abcdc",
+        email="first@mail.it"
+    )
+    second_customer = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="1234",
+        email="second@mail.it"
+    )
+    create_individual_customer(db_session, first_customer)
+    customer = create_individual_customer(db_session, second_customer)
+    customer_existing_mail = IndividualCustomerUpdate(
+        email="first@mail.it",
+        phone="123123123",
+        address="via a",
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="bcd"
+    )
+    with pytest.raises(CustomerAlreadyExistsError):
+            update_customer(db_session, customer.id, customer_existing_mail)
+    db_session.refresh(customer)
+    assert customer.email == "second@mail.it"
+    assert customer.individual.first_name == "Mario"
+
+def test_update_individual_with_same_tax(db_session):
+    first_customer = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="abc",
+        email="update@mail.it"
+    )
+    customer_existing_tax = IndividualCustomerUpdate(
+        email="update@mail.it",
+        phone="123123123",
+        address="via a",
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="abc"
+    )
+    customer = create_individual_customer(db_session, first_customer)
+    customer = update_customer(db_session, customer.id, customer_existing_tax)
+    assert customer is not None
+    assert customer.email == "update@mail.it"
+    assert customer.individual.first_name == "Luigi"
+    assert customer.individual.last_name == "Verdi"
+    assert customer.individual.tax_code == "abc"
+
+def test_update_individual_with_existing_tax(db_session):
+    first_customer = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="first",
+        email="first@mail.it"
+    )
+    second_customer = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="second",
+        email="second@mail.it"
+    )
+    create_individual_customer(db_session, first_customer)
+    customer = create_individual_customer(db_session, second_customer)
+    customer_existing_tax = IndividualCustomerUpdate(
+        email="second@mail.it",
+        phone="123123123",
+        address="via a",
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="first"
+    )
+    with pytest.raises(CustomerAlreadyExistsError):
+            update_customer(db_session, customer.id, customer_existing_tax)
+    db_session.refresh(customer)
+    assert customer.individual.tax_code == "second"
+    assert customer.individual.first_name == "Mario"
+
+def test_update_business_with_same_vat(db_session):
+    first_customer = BusinessCustomerCreate(
+        business_name="Acme S.r.l.",
+        vat_number="samevat",
+        pec="acme@pec.it",
+        sdi_code="ABCDEFG",
+        email="mail@test.iq",
+        phone="3331234561",
+        address="Via Roma 20"
+    )
+    customer = create_business_customer(db_session, first_customer)
+    customer_existing_vat = BusinessCustomerUpdate(
+            business_name="CHANGE",
+            vat_number="samevat",
+            pec="acme@pec.it",
+            sdi_code="ABCDEFG",
+            email="mail@abc.iz",
+            phone="3331234561",
+            address="Via Roma 20"
+        )
+    customer_existing_vat = update_customer(db_session, customer.id, customer_existing_vat)
+    assert customer_existing_vat is not None
+    assert customer_existing_vat.business.vat_number == "samevat"
+    assert customer_existing_vat.business.business_name == "CHANGE"
+
+def test_update_business_with_existing_vat(db_session):
+    first_customer = BusinessCustomerCreate(
+        business_name="Acme S.r.l.",
+        vat_number="samevat",
+        pec="acme@pec.it",
+        sdi_code="ABCDEFG",
+        email="mail@test.iq",
+        phone="3331234561",
+        address="Via Roma 20"
+    )
+    second_customer = BusinessCustomerCreate(
+        business_name="TEST",
+        vat_number="notsamevat",
+        pec="acme@pec.it",
+        sdi_code="ABCDEFG",
+        email="mail@abc.iz",
+        phone="3331234561",
+        address="Via Roma 20"
+    )
+    create_business_customer(db_session, first_customer)
+    customer = create_business_customer(db_session, second_customer)
+    customer_existing_vat = BusinessCustomerUpdate(
+            business_name="CHANGE",
+            vat_number="samevat",
+            pec="acme@pec.it",
+            sdi_code="ABCDEFG",
+            email="mail@abc.iz",
+            phone="3331234561",
+            address="Via Roma 20"
+        )
+    with pytest.raises(CustomerAlreadyExistsError):
+            update_customer(db_session, customer.id, customer_existing_vat)
+    db_session.refresh(customer)
+    assert customer.business.vat_number == "notsamevat"
+    assert customer.business.business_name == "TEST"
