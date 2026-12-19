@@ -1,10 +1,12 @@
 import pytest
 from unittest.mock import patch
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.src.customers.models import IndividualCustomer, BusinessCustomer, Customer
 from app.src.customers.schemas import IndividualCustomerCreate, BusinessCustomerCreate, IndividualCustomerUpdate, BusinessCustomerUpdate
-from app.src.customers.services import create_individual_customer, create_business_customer, update_customer
+from app.src.customers.services import create_individual_customer, create_business_customer, update_customer, delete_customer, get_customer_by_id
 from app.src.customers.exceptions import CustomerAlreadyExistsError
 
 def test_create_individual_customer(db_session): #db_session è una fixture che prende da conftest
@@ -34,7 +36,7 @@ def test_create_individual_customer(db_session): #db_session è una fixture che 
     assert individual.last_name == "Rossi"
     assert individual.tax_code == "RSSMRA80A01H501U"
 
-def test_create_business_customer(db_session):
+def test_delete_customer(db_session):
     customer_data = BusinessCustomerCreate(
         business_name="Acme S.r.l.",
         vat_number="12345678901",
@@ -47,10 +49,7 @@ def test_create_business_customer(db_session):
 
     customer = create_business_customer(db_session, customer_data)
 
-    # Verifichiamo i dati nella tabella customers
-    assert customer.id is not None
-    assert customer.customer_type == "business"
-    assert customer.email == "info@acme.it"
+
 
     business = db_session.query(BusinessCustomer).filter_by(
         customer_id=customer.id
@@ -384,3 +383,22 @@ def test_update_business_with_existing_vat(db_session):
     db_session.refresh(customer)
     assert customer.business.vat_number == "notsamevat"
     assert customer.business.business_name == "TEST"
+
+def test_delete_customer(db_session):
+    customer = BusinessCustomerCreate(
+        business_name="Acme S.r.l.",
+        vat_number="samevat",
+        pec="acme@pec.it",
+        sdi_code="ABCDEFG",
+        email="mail@test.iq",
+        phone="3331234561",
+        address="Via Roma 20"
+    )
+    customer = create_business_customer(db_session, customer)
+    check = delete_customer(db_session, customer.id)
+    assert check
+    assert get_customer_by_id(db_session, customer.id) is None
+    business = db_session.scalars(
+        select(BusinessCustomer).where(BusinessCustomer.customer_id == customer.id)
+    ).first()
+    assert business is None

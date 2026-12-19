@@ -193,4 +193,18 @@ def update_customer(
     return customer
     
 
-        
+def delete_customer(
+        db: Session,
+        customer_id: int
+) -> bool:
+    try:
+        customer = get_customer_by_id(db, customer_id)
+        if customer is None:
+            return False
+        db.delete(customer)
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        raise
+

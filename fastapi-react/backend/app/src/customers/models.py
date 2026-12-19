@@ -33,12 +33,14 @@ class Customer(Base):
 
     individual: Mapped["IndividualCustomer | None"] = relationship(
         back_populates="customer",
-        uselist=False
+        uselist=False,
+        cascade="all, delete-orphan" #Eliminato se eliminato il parent
     )
 
     business: Mapped["BusinessCustomer | None"] = relationship(
         back_populates="customer",
-        uselist=False
+        uselist=False,
+        cascade="all, delete-orphan" #Eliminato se eliminato il parent
     )
 
 class IndividualCustomer(Base):

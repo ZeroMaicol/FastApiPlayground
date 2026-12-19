@@ -11,7 +11,8 @@ from app.src.customers.services import (
     create_business_customer as create_business_customer_service,
     get_customers as get_customers_service,
     get_customer_by_id as get_customer_by_id_service,
-    update_customer as update_customer_service
+    update_customer as update_customer_service,
+    delete_customer as delete_customer_service
 )
 
 from app.src.customers.models import Customer
@@ -106,6 +107,20 @@ def update_customer(customer_id: int, customer_data: IndividualCustomerUpdate | 
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(type_error)
         )
+
+"""DELETE"""
+
+@router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_customer(customer_id: int, db: Session = Depends(get_db)):
+    check = delete_customer_service(db, customer_id)
+    if check:
+        return
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Cliente non trovato"
+    )
+
+
 
 
 
