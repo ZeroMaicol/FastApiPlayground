@@ -12,6 +12,8 @@ from app.src.customers.models import (
     IndividualCustomer,
     BusinessCustomer
 )
+from app.src.organizations.models import Organization
+from app.src.users.models import User
 
 config = context.config
 

@@ -16,6 +16,8 @@ from app.src.customers.services import (
 )
 
 from app.src.customers.models import Customer
+from app.src.users.models import User
+from app.core.dependencies import get_current_user
 
 from app.src.customers.exceptions import CustomerAlreadyExistsError, CustomerTypeMismatchError
 
@@ -49,9 +51,9 @@ def _customer_to_response(customer_data: Customer) -> IndividualCustomerResponse
 
 """CREATE"""
 @router.post("/individual", response_model=IndividualCustomerResponse, status_code=status.HTTP_201_CREATED)
-def create_individual_customer(customer_data: IndividualCustomerCreate, db: Session = Depends(get_db)):
+def create_individual_customer(customer_data: IndividualCustomerCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     try:
-        customer = create_individual_customer_service(db, customer_data)
+        customer = create_individual_customer_service(db, customer_data, current_user.organization_id)
         return _customer_to_response(customer)
     except CustomerAlreadyExistsError as exist_error:
         raise HTTPException(
@@ -60,9 +62,9 @@ def create_individual_customer(customer_data: IndividualCustomerCreate, db: Sess
         )
 
 @router.post("/business", response_model=BusinessCustomerResponse, status_code=status.HTTP_201_CREATED)
-def create_business_customer(customer_data: BusinessCustomerCreate, db: Session = Depends(get_db)):
+def create_business_customer(customer_data: BusinessCustomerCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     try:
-        customer = create_business_customer_service(db, customer_data)
+        customer = create_business_customer_service(db, customer_data, current_user.organization_id)
         return _customer_to_response(customer)
     except CustomerAlreadyExistsError as exist_error:
         raise HTTPException(
@@ -72,25 +74,31 @@ def create_business_customer(customer_data: BusinessCustomerCreate, db: Session 
 
 """READ"""
 @router.get("/", response_model=list[IndividualCustomerResponse | BusinessCustomerResponse])
-def get_customers(db: Session = Depends(get_db)):
-    customer_list = get_customers_service(db)
+def get_customers(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    customer_list = get_customers_service(db, current_user.organization_id)
     return [_customer_to_response(customer) for customer in customer_list]
 
 @router.get("/{customer_id}", response_model=IndividualCustomerResponse | BusinessCustomerResponse)
-def get_customers_by_id(customer_id: int, db: Session = Depends(get_db)):
-    customer = get_customer_by_id_service(db, customer_id)
-    if customer:
-        return _customer_to_response(customer)
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail="Cliente non trovato"
-    )
+def get_customers_by_id(customer_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    customer = get_customer_by_id_service(db, customer_id, current_user.organization_id)
+    if not customer:
+        raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Cliente non trovato"
+        )
+    return _customer_to_response(customer)
+    
 
 """UPDATE"""
 @router.put("/{customer_id}", response_model=IndividualCustomerResponse | BusinessCustomerResponse)
-def update_customer(customer_id: int, customer_data: IndividualCustomerUpdate | BusinessCustomerUpdate, db: Session = Depends(get_db)):
+def update_customer(
+    customer_id: int, 
+    customer_data: IndividualCustomerUpdate | BusinessCustomerUpdate, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
     try:
-        customer = update_customer_service(db, customer_id, customer_data)
+        customer = update_customer_service(db, customer_id, customer_data, current_user.organization_id)
         if customer:
             return _customer_to_response(customer)
         raise HTTPException(
@@ -111,8 +119,8 @@ def update_customer(customer_id: int, customer_data: IndividualCustomerUpdate | 
 """DELETE"""
 
 @router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_customer(customer_id: int, db: Session = Depends(get_db)):
-    check = delete_customer_service(db, customer_id)
+def delete_customer(customer_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    check = delete_customer_service(db, customer_id, current_user.organization_id)
     if check:
         return
     raise HTTPException(

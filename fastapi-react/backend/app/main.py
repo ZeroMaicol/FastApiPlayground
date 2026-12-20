@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.src.customers.routes import router as customer_router
+from app.src.users.routes import router as user_router
 
 app = FastAPI(
    title="FastApi-Playground",
@@ -9,6 +10,7 @@ app = FastAPI(
 )
 
 app.include_router(customer_router)
+app.include_router(user_router)
 
 origins = [
     "http://localhost:5173"

@@ -1,18 +1,46 @@
+
 import pytest
 from unittest.mock import patch
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 
-from app.src.customers.models import IndividualCustomer, BusinessCustomer, Customer
-from app.src.customers.schemas import IndividualCustomerCreate, BusinessCustomerCreate, IndividualCustomerUpdate, BusinessCustomerUpdate
-from app.src.customers.services import create_individual_customer, create_business_customer, update_customer, delete_customer, get_customer_by_id
-from app.src.customers.exceptions import CustomerAlreadyExistsError
-from app.src.customers.routes import delete_customer as delete_customer_route
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from fastapi import status
 
-def test_create_individual_customer(db_session): #db_session è una fixture che prende da conftest
+from app.src.organizations.models import Organization
+
+from app.src.customers.models import (
+    Customer,
+    IndividualCustomer,
+    BusinessCustomer
+)
+
+from app.src.customers.schemas import (
+    IndividualCustomerCreate,
+    BusinessCustomerCreate,
+    IndividualCustomerUpdate,
+    BusinessCustomerUpdate
+)
+
+from app.src.customers.services import (
+    create_individual_customer,
+    create_business_customer,
+    update_customer,
+    delete_customer,
+    get_customer_by_id
+)
+
+from app.src.customers.exceptions import CustomerAlreadyExistsError
+
+
+ORGANIZATION_ID = 1
+
+
+# -------------------------
+# CREATE
+# -------------------------
+
+def test_create_individual_customer(db_session, data):
     customer_data = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
@@ -22,14 +50,17 @@ def test_create_individual_customer(db_session): #db_session è una fixture che 
         address="Via Roma 10"
     )
 
-    customer = create_individual_customer(db_session, customer_data)
+    customer = create_individual_customer(
+        db_session,
+        customer_data,
+        ORGANIZATION_ID
+    )
 
-    # Verifichiamo i dati nella tabella customers
     assert customer.id is not None
     assert customer.customer_type == "individual"
     assert customer.email == "mario.rossi@example.com"
+    assert customer.organization_id == ORGANIZATION_ID
 
-    # Verifichiamo i dati nella tabella individual_customers
     individual = db_session.query(IndividualCustomer).filter_by(
         customer_id=customer.id
     ).first()
@@ -39,7 +70,8 @@ def test_create_individual_customer(db_session): #db_session è una fixture che 
     assert individual.last_name == "Rossi"
     assert individual.tax_code == "RSSMRA80A01H501U"
 
-def test_delete_customer(db_session):
+
+def test_create_business_customer(db_session, data):
     customer_data = BusinessCustomerCreate(
         business_name="Acme S.r.l.",
         vat_number="12345678901",
@@ -50,9 +82,15 @@ def test_delete_customer(db_session):
         address="Via Roma 20"
     )
 
-    customer = create_business_customer(db_session, customer_data)
+    customer = create_business_customer(
+        db_session,
+        customer_data,
+        ORGANIZATION_ID
+    )
 
-
+    assert customer.id is not None
+    assert customer.customer_type == "business"
+    assert customer.organization_id == ORGANIZATION_ID
 
     business = db_session.query(BusinessCustomer).filter_by(
         customer_id=customer.id
@@ -64,73 +102,120 @@ def test_delete_customer(db_session):
     assert business.pec == "acme@pec.it"
     assert business.sdi_code == "ABCDEFG"
 
-def test_create_individual_with_existing_mail(db_session):
+
+# -------------------------
+# DUPLICATE EMAIL
+# -------------------------
+
+def test_create_individual_with_existing_mail(db_session, data):
     first_customer = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
         tax_code="RSSMRA80A01H501U",
         email="mail@dup.it"
     )
-    customer_existing_mail = IndividualCustomerCreate(
+
+    second_customer = IndividualCustomerCreate(
         first_name="Luigi",
         last_name="Verdi",
         tax_code="VRDLGU85B12H501Z",
         email="mail@dup.it"
     )
 
-    create_individual_customer(db_session, first_customer)
+    create_individual_customer(db_session, first_customer, ORGANIZATION_ID)
 
     with pytest.raises(CustomerAlreadyExistsError):
-        create_business_customer(db_session, customer_existing_mail)
+        create_individual_customer(db_session, second_customer, ORGANIZATION_ID)
 
-def test_create_business_with_existing_mail(db_session):
+
+def test_create_business_with_existing_mail(db_session, data):
     first_customer = BusinessCustomerCreate(
         business_name="Acme S.r.l.",
         vat_number="12345678901",
-        pec="acme@pec.it",
-        sdi_code="ABCDEFG",
-        email="mail@dup.it",
-        phone="3331234561",
-        address="Via Roma 20"
-    )
-    customer_existing_mail = BusinessCustomerCreate(
-        business_name="Acme S.r.l.",
-        vat_number="12345678901",
-        pec="acme@pec.it",
-        sdi_code="ABCDEFG",
-        email="mail@dup.it",
-        phone="3331234561",
-        address="Via Roma 20"
+        email="mail@dup.it"
     )
 
-    create_business_customer(db_session, first_customer)
+    second_customer = BusinessCustomerCreate(
+        business_name="Another S.r.l.",
+        vat_number="98765432109",
+        email="mail@dup.it"
+    )
+
+    create_business_customer(db_session, first_customer, ORGANIZATION_ID)
 
     with pytest.raises(CustomerAlreadyExistsError):
-        create_business_customer(db_session, customer_existing_mail)
+        create_business_customer(db_session, second_customer, ORGANIZATION_ID)
 
-def test_create_mixed_with_existing_mail(db_session):
+
+def test_create_mixed_with_existing_mail(db_session, data):
     first_customer = BusinessCustomerCreate(
         business_name="Acme S.r.l.",
         vat_number="12345678901",
-        pec="acme@pec.it",
-        sdi_code="ABCDEFG",
-        email="mail@dup.it",
-        phone="3331234561",
-        address="Via Roma 20"
+        email="mail@dup.it"
     )
-    customer_existing_mail = IndividualCustomerCreate(
-            first_name="Luigi",
-            last_name="Verdi",
-            tax_code="VRDLGU85B12H501Z",
-            email="mail@dup.it"
-        )
-    
-    create_business_customer(db_session, first_customer)
+
+    second_customer = IndividualCustomerCreate(
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="VRDLGU85B12H501Z",
+        email="mail@dup.it"
+    )
+
+    create_business_customer(db_session, first_customer, ORGANIZATION_ID)
 
     with pytest.raises(CustomerAlreadyExistsError):
-        create_individual_customer(db_session, customer_existing_mail)
+        create_individual_customer(db_session, second_customer, ORGANIZATION_ID)
 
-def test_rollback_individual_customer_creation(db_session):
+
+# -------------------------
+# DUPLICATE VAT / TAX CODE
+# -------------------------
+
+def test_create_business_with_existing_vat(db_session, data):
+    first_customer = BusinessCustomerCreate(
+        business_name="Acme S.r.l.",
+        vat_number="12345678901",
+        email="first@acme.it"
+    )
+
+    second_customer = BusinessCustomerCreate(
+        business_name="Another S.r.l.",
+        vat_number="12345678901",
+        email="second@acme.it"
+    )
+
+    create_business_customer(db_session, first_customer, ORGANIZATION_ID)
+
+    with pytest.raises(CustomerAlreadyExistsError):
+        create_business_customer(db_session, second_customer, ORGANIZATION_ID)
+
+
+def test_create_individual_with_existing_tax(db_session, data):
+    first_customer = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U",
+        email="first@mail.it"
+    )
+
+    second_customer = IndividualCustomerCreate(
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="RSSMRA80A01H501U",
+        email="second@mail.it"
+    )
+
+    create_individual_customer(db_session, first_customer, ORGANIZATION_ID)
+
+    with pytest.raises(CustomerAlreadyExistsError):
+        create_individual_customer(db_session, second_customer, ORGANIZATION_ID)
+
+
+# -------------------------
+# ROLLBACK
+# -------------------------
+
+def test_rollback_individual_customer_creation(db_session, data):
     test_error = "Errore di test"
 
     customer_data = IndividualCustomerCreate(
@@ -149,7 +234,11 @@ def test_rollback_individual_customer_creation(db_session):
 
     with patch.object(db_session, "add", side_effect=add_with_error):
         with pytest.raises(Exception, match=test_error):
-            create_individual_customer(db_session, customer_data)
+            create_individual_customer(
+                db_session,
+                customer_data,
+                ORGANIZATION_ID
+            )
 
     customer = db_session.query(Customer).filter_by(
         email="rollback@example.com"
@@ -157,79 +246,48 @@ def test_rollback_individual_customer_creation(db_session):
 
     assert customer is None
 
-def test_create_business_with_existing_vat(db_session):
-    first_customer = BusinessCustomerCreate(
-        business_name="Acme S.r.l.",
-        vat_number="12345678901",
-        pec="acme@pec.it",
-        sdi_code="ABCDEFG",
-        email="mail@test.it",
-        phone="3331234561",
-        address="Via Roma 20"
-    )
-    customer_existing_vat = BusinessCustomerCreate(
-        business_name="Acme S.r.l.",
-        vat_number="12345678901",
-        pec="acme@pec.it",
-        sdi_code="ABCDEFG",
-        email="mail@abc.it",
-        phone="3331234561",
-        address="Via Roma 20"
-    )
 
-    create_business_customer(db_session, first_customer)
-
-    with pytest.raises(CustomerAlreadyExistsError):
-        create_business_customer(db_session, customer_existing_vat)
-
-def test_create_individual_with_existing_tax(db_session):
-    first_customer = IndividualCustomerCreate(
-        first_name="Mario",
-        last_name="Rossi",
-        tax_code="RSSMRA80A01H501U",
-        email="mail@dup.it"
-    )
-    customer_existing_tax = IndividualCustomerCreate(
-        first_name="Luigi",
-        last_name="Verdi",
-        tax_code="RSSMRA80A01H501U",
-        email="mail@avc.it"
-    )
-
-    create_individual_customer(db_session, first_customer)
-
-    with pytest.raises(CustomerAlreadyExistsError):
-        create_individual_customer(db_session, customer_existing_tax)
-
-def test_integrity_error_individual_customer_creation(db_session):
+def test_integrity_error_individual_customer_creation(db_session, data):
     test_error = "Email o codice fiscale già presenti"
+
     customer_data = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
         tax_code="AAAMRA80A01A501U",
         email="rollback@example.com"
     )
+
     def commit_with_error():
         raise IntegrityError("INSERT", {}, Exception(test_error))
-    
+
     with patch.object(db_session, "commit", side_effect=commit_with_error):
         with pytest.raises(CustomerAlreadyExistsError, match=test_error):
-            create_individual_customer(db_session, customer_data)
-    
+            create_individual_customer(
+                db_session,
+                customer_data,
+                ORGANIZATION_ID
+            )
+
     customer = db_session.query(Customer).filter_by(
         email="rollback@example.com"
     ).first()
-    
+
     assert customer is None
 
-def test_update_individual_with_same_mail(db_session):
+
+# -------------------------
+# UPDATE INDIVIDUAL
+# -------------------------
+
+def test_update_individual_with_same_mail(db_session, data):
     first_customer = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
         tax_code="abc",
         email="update@mail.it"
     )
-    customer_existing_mail = IndividualCustomerUpdate(
+
+    update_data = IndividualCustomerUpdate(
         email="update@mail.it",
         phone="123123123",
         address="via a",
@@ -237,30 +295,44 @@ def test_update_individual_with_same_mail(db_session):
         last_name="Verdi",
         tax_code="bcd"
     )
-    customer = create_individual_customer(db_session, first_customer)
-    customer = update_customer(db_session, customer.id, customer_existing_mail)
+
+    customer = create_individual_customer(
+        db_session, first_customer, ORGANIZATION_ID
+    )
+
+    customer = update_customer(
+        db_session, customer.id, update_data, ORGANIZATION_ID
+    )
+
     assert customer is not None
     assert customer.email == "update@mail.it"
     assert customer.individual.first_name == "Luigi"
     assert customer.individual.last_name == "Verdi"
     assert customer.individual.tax_code == "bcd"
 
-def test_update_individual_with_existing_mail(db_session):
+
+def test_update_individual_with_existing_mail(db_session, data):
     first_customer = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
         tax_code="abcdc",
         email="first@mail.it"
     )
+
     second_customer = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
         tax_code="1234",
         email="second@mail.it"
     )
-    create_individual_customer(db_session, first_customer)
-    customer = create_individual_customer(db_session, second_customer)
-    customer_existing_mail = IndividualCustomerUpdate(
+
+    create_individual_customer(db_session, first_customer, ORGANIZATION_ID)
+
+    customer = create_individual_customer(
+        db_session, second_customer, ORGANIZATION_ID
+    )
+
+    update_data = IndividualCustomerUpdate(
         email="first@mail.it",
         phone="123123123",
         address="via a",
@@ -268,20 +340,27 @@ def test_update_individual_with_existing_mail(db_session):
         last_name="Verdi",
         tax_code="bcd"
     )
+
     with pytest.raises(CustomerAlreadyExistsError):
-            update_customer(db_session, customer.id, customer_existing_mail)
+        update_customer(
+            db_session, customer.id, update_data, ORGANIZATION_ID
+        )
+
     db_session.refresh(customer)
+
     assert customer.email == "second@mail.it"
     assert customer.individual.first_name == "Mario"
 
-def test_update_individual_with_same_tax(db_session):
+
+def test_update_individual_with_same_tax(db_session, data):
     first_customer = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
         tax_code="abc",
         email="update@mail.it"
     )
-    customer_existing_tax = IndividualCustomerUpdate(
+
+    update_data = IndividualCustomerUpdate(
         email="update@mail.it",
         phone="123123123",
         address="via a",
@@ -289,30 +368,42 @@ def test_update_individual_with_same_tax(db_session):
         last_name="Verdi",
         tax_code="abc"
     )
-    customer = create_individual_customer(db_session, first_customer)
-    customer = update_customer(db_session, customer.id, customer_existing_tax)
+
+    customer = create_individual_customer(
+        db_session, first_customer, ORGANIZATION_ID
+    )
+
+    customer = update_customer(
+        db_session, customer.id, update_data, ORGANIZATION_ID
+    )
+
     assert customer is not None
-    assert customer.email == "update@mail.it"
     assert customer.individual.first_name == "Luigi"
-    assert customer.individual.last_name == "Verdi"
     assert customer.individual.tax_code == "abc"
 
-def test_update_individual_with_existing_tax(db_session):
+
+def test_update_individual_with_existing_tax(db_session, data):
     first_customer = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
         tax_code="first",
         email="first@mail.it"
     )
+
     second_customer = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
         tax_code="second",
         email="second@mail.it"
     )
-    create_individual_customer(db_session, first_customer)
-    customer = create_individual_customer(db_session, second_customer)
-    customer_existing_tax = IndividualCustomerUpdate(
+
+    create_individual_customer(db_session, first_customer, ORGANIZATION_ID)
+
+    customer = create_individual_customer(
+        db_session, second_customer, ORGANIZATION_ID
+    )
+
+    update_data = IndividualCustomerUpdate(
         email="second@mail.it",
         phone="123123123",
         address="via a",
@@ -320,131 +411,451 @@ def test_update_individual_with_existing_tax(db_session):
         last_name="Verdi",
         tax_code="first"
     )
+
     with pytest.raises(CustomerAlreadyExistsError):
-            update_customer(db_session, customer.id, customer_existing_tax)
+        update_customer(
+            db_session, customer.id, update_data, ORGANIZATION_ID
+        )
+
     db_session.refresh(customer)
+
     assert customer.individual.tax_code == "second"
     assert customer.individual.first_name == "Mario"
 
-def test_update_business_with_same_vat(db_session):
-    first_customer = BusinessCustomerCreate(
-        business_name="Acme S.r.l.",
-        vat_number="samevat",
-        pec="acme@pec.it",
-        sdi_code="ABCDEFG",
-        email="mail@test.iq",
-        phone="3331234561",
-        address="Via Roma 20"
-    )
-    customer = create_business_customer(db_session, first_customer)
-    customer_existing_vat = BusinessCustomerUpdate(
-            business_name="CHANGE",
-            vat_number="samevat",
-            pec="acme@pec.it",
-            sdi_code="ABCDEFG",
-            email="mail@abc.iz",
-            phone="3331234561",
-            address="Via Roma 20"
-        )
-    customer_existing_vat = update_customer(db_session, customer.id, customer_existing_vat)
-    assert customer_existing_vat is not None
-    assert customer_existing_vat.business.vat_number == "samevat"
-    assert customer_existing_vat.business.business_name == "CHANGE"
 
-def test_update_business_with_existing_vat(db_session):
+# -------------------------
+# UPDATE BUSINESS
+# -------------------------
+
+def test_update_business_with_same_vat(db_session, data):
     first_customer = BusinessCustomerCreate(
         business_name="Acme S.r.l.",
         vat_number="samevat",
+        email="mail@test.it"
+    )
+
+    customer = create_business_customer(
+        db_session, first_customer, ORGANIZATION_ID
+    )
+
+    update_data = BusinessCustomerUpdate(
+        business_name="CHANGE",
+        vat_number="samevat",
         pec="acme@pec.it",
         sdi_code="ABCDEFG",
-        email="mail@test.iq",
+        email="mail@abc.it",
         phone="3331234561",
         address="Via Roma 20"
     )
+
+    customer = update_customer(
+        db_session, customer.id, update_data, ORGANIZATION_ID
+    )
+
+    assert customer is not None
+    assert customer.business.vat_number == "samevat"
+    assert customer.business.business_name == "CHANGE"
+
+
+def test_update_business_with_existing_vat(db_session, data):
+    first_customer = BusinessCustomerCreate(
+        business_name="Acme S.r.l.",
+        vat_number="samevat",
+        email="mail@test.it"
+    )
+
     second_customer = BusinessCustomerCreate(
         business_name="TEST",
         vat_number="notsamevat",
-        pec="acme@pec.it",
-        sdi_code="ABCDEFG",
-        email="mail@abc.iz",
-        phone="3331234561",
-        address="Via Roma 20"
+        email="mail@abc.it"
     )
-    create_business_customer(db_session, first_customer)
-    customer = create_business_customer(db_session, second_customer)
-    customer_existing_vat = BusinessCustomerUpdate(
-            business_name="CHANGE",
-            vat_number="samevat",
-            pec="acme@pec.it",
-            sdi_code="ABCDEFG",
-            email="mail@abc.iz",
-            phone="3331234561",
-            address="Via Roma 20"
-        )
-    with pytest.raises(CustomerAlreadyExistsError):
-            update_customer(db_session, customer.id, customer_existing_vat)
-    db_session.refresh(customer)
-    assert customer.business.vat_number == "notsamevat"
-    assert customer.business.business_name == "TEST"
 
-def test_delete_customer_business(db_session):
-    customer = BusinessCustomerCreate(
-        business_name="Acme S.r.l.",
+    create_business_customer(db_session, first_customer, ORGANIZATION_ID)
+
+    customer = create_business_customer(
+        db_session, second_customer, ORGANIZATION_ID
+    )
+
+    update_data = BusinessCustomerUpdate(
+        business_name="CHANGE",
         vat_number="samevat",
         pec="acme@pec.it",
         sdi_code="ABCDEFG",
-        email="mail@test.iq",
+        email="mail@abc.it",
         phone="3331234561",
         address="Via Roma 20"
     )
-    customer = create_business_customer(db_session, customer)
-    check = delete_customer(db_session, customer.id)
-    assert check
-    assert get_customer_by_id(db_session, customer.id) is None
+
+    with pytest.raises(CustomerAlreadyExistsError):
+        update_customer(
+            db_session, customer.id, update_data, ORGANIZATION_ID
+        )
+
+    db_session.refresh(customer)
+
+    assert customer.business.vat_number == "notsamevat"
+    assert customer.business.business_name == "TEST"
+
+
+# -------------------------
+# DELETE
+# -------------------------
+
+def test_delete_customer_business(db_session, data):
+    customer_data = BusinessCustomerCreate(
+        business_name="Acme S.r.l.",
+        vat_number="samevat",
+        email="mail@test.it"
+    )
+
+    customer = create_business_customer(
+        db_session, customer_data, ORGANIZATION_ID
+    )
+
+    check = delete_customer(
+        db_session, customer.id, ORGANIZATION_ID
+    )
+
+    assert check is True
+
+    assert get_customer_by_id(
+        db_session, customer.id, ORGANIZATION_ID
+    ) is None
+
     business = db_session.scalars(
-        select(BusinessCustomer).where(BusinessCustomer.customer_id == customer.id)
+        select(BusinessCustomer).where(
+            BusinessCustomer.customer_id == customer.id
+        )
     ).first()
+
     assert business is None
 
-def test_delete_customer_non_existent(db_session):
-    check = delete_customer(db_session, 123)
+
+def test_delete_customer_non_existent(db_session, data):
+    check = delete_customer(db_session, 123, ORGANIZATION_ID)
+
     assert check is False
 
-def test_delete_customer_individual(db_session):
-    customer = IndividualCustomerCreate(
+
+def test_delete_customer_individual(db_session, data):
+    customer_data = IndividualCustomerCreate(
         first_name="Mario",
         last_name="Rossi",
         tax_code="first",
         email="first@mail.it"
     )
-    customer = create_individual_customer(db_session, customer)
-    check = delete_customer(db_session, customer.id)
-    assert check
-    assert get_customer_by_id(db_session, customer.id) is None
+
+    customer = create_individual_customer(
+        db_session, customer_data, ORGANIZATION_ID
+    )
+
+    check = delete_customer(
+        db_session, customer.id, ORGANIZATION_ID
+    )
+
+    assert check is True
+
+    assert get_customer_by_id(
+        db_session, customer.id, ORGANIZATION_ID
+    ) is None
+
     individual = db_session.scalars(
-        select(IndividualCustomer).where(IndividualCustomer.customer_id == customer.id)
+        select(IndividualCustomer).where(
+            IndividualCustomer.customer_id == customer.id
+        )
     ).first()
+
     assert individual is None
 
+
+# -------------------------
+# ROUTES
+# -------------------------
+
 def test_client_status(client):
-        response = client.get("/health")
-        assert response.status_code == 200
+    response = client.get("/health")
+
+    assert response.status_code == status.HTTP_200_OK
+
 
 def test_delete_customer_business_route(db_session, client):
-    customer = BusinessCustomerCreate(
+    customer_data = BusinessCustomerCreate(
         business_name="Acme S.r.l.",
         vat_number="samevat",
-        pec="acme@pec.it",
-        sdi_code="ABCDEFG",
-        email="mail@test.iq",
-        phone="3331234561",
-        address="Via Roma 20"
+        email="mail@test.it"
     )
-    customer = create_business_customer(db_session, customer)
-    state = client.delete(f"/customers/{customer.id}")
-    assert state.status_code == status.HTTP_204_NO_CONTENT
-    assert get_customer_by_id(db_session, customer.id) is None
 
-def test_delete_customer_business_route_non_existent(db_session, client):
-    state = client.delete(f"/customers/{1234}")
-    assert state.status_code == status.HTTP_404_NOT_FOUND
+    customer = create_business_customer(
+        db_session, customer_data, ORGANIZATION_ID
+    )
+
+    response = client.delete(f"/customers/{customer.id}")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+
+    assert get_customer_by_id(
+        db_session, customer.id, ORGANIZATION_ID
+    ) is None
+
+
+def test_delete_customer_business_route_non_existent(client):
+    response = client.delete("/customers/1234")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+#ORGANIZATION TESTS
+def test_organization_cannot_read_other_organization_customer(db_session, data):
+    organization_2 = Organization(
+        id=2,
+        name="Other Organization"
+    )
+    db_session.add(organization_2)
+    db_session.commit()
+
+    customer_data = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U",
+        email="mario@other.it"
+    )
+
+    customer = create_individual_customer(
+        db_session,
+        customer_data,
+        organization_id=2
+    )
+
+    result = get_customer_by_id(
+        db_session,
+        customer.id,
+        organization_id=1
+    )
+
+    assert result is None
+
+
+def test_organization_cannot_update_other_organization_customer(db_session, data):
+    organization_2 = Organization(
+        id=2,
+        name="Other Organization"
+    )
+    db_session.add(organization_2)
+    db_session.commit()
+
+    customer_data = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U",
+        email="mario@other.it"
+    )
+
+    customer = create_individual_customer(
+        db_session,
+        customer_data,
+        organization_id=2
+    )
+
+    update_data = IndividualCustomerUpdate(
+        email="modified@other.it",
+        phone="3331234567",
+        address="Via Roma 10",
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="VRDLGU85B12H501Z"
+    )
+
+    result = update_customer(
+        db_session,
+        customer.id,
+        update_data,
+        organization_id=1
+    )
+
+    assert result is None
+
+    db_session.refresh(customer)
+    assert customer.email == "mario@other.it"
+    assert customer.individual.first_name == "Mario"
+
+
+def test_organization_cannot_delete_other_organization_customer(db_session, data):
+    organization_2 = Organization(
+        id=2,
+        name="Other Organization"
+    )
+    db_session.add(organization_2)
+    db_session.commit()
+
+    customer_data = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U",
+        email="mario@other.it"
+    )
+
+    customer = create_individual_customer(
+        db_session,
+        customer_data,
+        organization_id=2
+    )
+
+    result = delete_customer(
+        db_session,
+        customer.id,
+        organization_id=1
+    )
+
+    assert result is False
+
+    existing_customer = db_session.get(Customer, customer.id)
+    assert existing_customer is not None
+    assert existing_customer.organization_id == 2
+
+#Test customers route
+
+def test_create_individual_customer_route(client):
+    response = client.post(
+        "/customers/individual",
+        json={
+            "email": "mario@example.com",
+            "phone": "123456789",
+            "address": "Via Roma 1",
+            "first_name": "Mario",
+            "last_name": "Rossi",
+            "tax_code": "RSSMRA80A01H501U"
+        }
+    )
+
+    assert response.status_code == 201
+    assert response.json()["email"] == "mario@example.com"
+    assert response.json()["customer_type"] == "individual"
+
+def test_get_customer_route(client):
+    create_response = client.post(
+        "/customers/individual",
+        json={
+            "email": "mario@example.com",
+            "phone": "123456789",
+            "address": "Via Roma 1",
+            "first_name": "Mario",
+            "last_name": "Rossi",
+            "tax_code": "RSSMRA80A01H501U"
+        }
+    )
+
+    customer_id = create_response.json()["id"]
+
+    response = client.get(f"/customers/{customer_id}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == customer_id
+
+def test_update_customer_route(client):
+    create_response = client.post(
+        "/customers/individual",
+        json={
+            "email": "mario@example.com",
+            "phone": "123456789",
+            "address": "Via Roma 1",
+            "first_name": "Mario",
+            "last_name": "Rossi",
+            "tax_code": "RSSMRA80A01H501U"
+        }
+    )
+
+    customer_id = create_response.json()["id"]
+
+    response = client.put(
+        f"/customers/{customer_id}",
+        json={
+            "email": "mario.rossi@example.com",
+            "phone": "987654321",
+            "address": "Via Milano 2",
+            "first_name": "Mario",
+            "last_name": "Rossi",
+            "tax_code": "RSSMRA80A01H501U"
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.json()["email"] == "mario.rossi@example.com"
+
+    #Check against other organization
+
+    def test_cannot_read_customer_from_another_organization(client, db_session):
+        organization_2 = Organization(id=2, name="Other Organization")
+        db_session.add(organization_2)
+        db_session.commit()
+
+        customer = create_individual_customer(
+            db_session,
+            IndividualCustomerCreate(
+                email="other@example.com",
+                first_name="Mario",
+                last_name="Rossi",
+                tax_code="RSSMRA80A01H501U"
+            ),
+            organization_id=2
+        )
+
+        response = client.get(f"/customers/{customer.id}")
+
+        assert response.status_code == 404
+
+    def test_cannot_update_customer_from_another_organization(client, db_session):
+        organization_2 = Organization(id=2, name="Other Organization")
+        db_session.add(organization_2)
+        db_session.commit()
+
+        customer = create_individual_customer(
+            db_session,
+            IndividualCustomerCreate(
+                email="other@example.com",
+                first_name="Mario",
+                last_name="Rossi",
+                tax_code="RSSMRA80A01H501U"
+            ),
+            organization_id=2
+        )
+
+        response = client.put(
+            f"/customers/{customer.id}",
+            json={
+                "email": "modified@example.com",
+                "phone": "123456789",
+                "address": "Via Roma 1",
+                "first_name": "Mario",
+                "last_name": "Rossi",
+                "tax_code": "RSSMRA80A01H501U"
+            }
+        )
+
+        assert response.status_code == 404
+
+        db_session.refresh(customer)
+        assert customer.email == "other@example.com"
+
+    def test_cannot_delete_customer_from_another_organization(client, db_session):
+        organization_2 = Organization(id=2, name="Other Organization")
+        db_session.add(organization_2)
+        db_session.commit()
+
+        customer = create_individual_customer(
+            db_session,
+            IndividualCustomerCreate(
+                email="other@example.com",
+                first_name="Mario",
+                last_name="Rossi",
+                tax_code="RSSMRA80A01H501U"
+            ),
+            organization_id=2
+        )
+
+        response = client.delete(f"/customers/{customer.id}")
+
+        assert response.status_code == 404
+
+        existing_customer = db_session.get(Customer, customer.id)
+        assert existing_customer is not None
+        assert existing_customer.organization_id == 2

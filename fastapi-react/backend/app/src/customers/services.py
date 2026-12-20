@@ -58,7 +58,8 @@ def _check_existing_vat_number(
 
 def create_individual_customer(
         db: Session, 
-        customer_data: IndividualCustomerCreate
+        customer_data: IndividualCustomerCreate,
+        organization_id: int
 ) -> Customer:
     try:
         _check_existing_email(db, customer_data.email)
@@ -67,7 +68,8 @@ def create_individual_customer(
             customer_type="individual",
             email=customer_data.email,
             phone=customer_data.phone,
-            address=customer_data.address
+            address=customer_data.address,
+            organization_id=organization_id
         )
         db.add(customer)
         db.flush()
@@ -93,7 +95,8 @@ def create_individual_customer(
 
 def create_business_customer(
         db: Session, 
-        customer_data: BusinessCustomerCreate
+        customer_data: BusinessCustomerCreate,
+        organization_id: int
 ) -> Customer:
     try:
         _check_existing_email(db, customer_data.email)
@@ -102,7 +105,8 @@ def create_business_customer(
             customer_type="business",
             email=customer_data.email,
             phone=customer_data.phone,
-            address=customer_data.address
+            address=customer_data.address,
+            organization_id=organization_id
         )
         db.add(customer)
         db.flush()
@@ -127,10 +131,13 @@ def create_business_customer(
         raise
 
 def get_customers(
-        db: Session
+        db: Session,
+        organization_id: int
 ) -> list[Customer]:
     return db.scalars(
-        select(Customer).options(
+        select(Customer)
+        .where(Customer.organization_id == organization_id).
+        options(
             selectinload(Customer.individual),
             selectinload(Customer.business)
         )
@@ -138,10 +145,12 @@ def get_customers(
 
 def get_customer_by_id(
         db: Session,
-        customer_id: int
+        customer_id: int,
+        organization_id: int
 ) -> Customer | None:
     customer = db.scalars(
-        select(Customer).where(Customer.id == customer_id).options(
+        select(Customer).where(Customer.id == customer_id, Customer.organization_id == organization_id)
+        .options(
             selectinload(Customer.individual),
             selectinload(Customer.business)
         )
@@ -151,10 +160,11 @@ def get_customer_by_id(
 def update_customer(
         db: Session,
         customer_id: int,
-        customer_data: IndividualCustomerUpdate | BusinessCustomerUpdate
+        customer_data: IndividualCustomerUpdate | BusinessCustomerUpdate,
+        organization_id: int
 ) -> Customer | None:
     try:
-        customer = get_customer_by_id(db, customer_id)
+        customer = get_customer_by_id(db, customer_id, organization_id)
         if customer is None:
             return None
         _check_existing_email(db, customer_data.email, customer_id)
@@ -195,10 +205,11 @@ def update_customer(
 
 def delete_customer(
         db: Session,
-        customer_id: int
+        customer_id: int,
+        organization_id: int
 ) -> bool:
     try:
-        customer = get_customer_by_id(db, customer_id)
+        customer = get_customer_by_id(db, customer_id, organization_id)
         if customer is None:
             return False
         db.delete(customer)
