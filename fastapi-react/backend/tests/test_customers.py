@@ -7,6 +7,8 @@ from sqlalchemy.exc import IntegrityError
 
 from fastapi import status
 
+from app.core.security import hash_password, verify_password
+
 from app.src.organizations.models import Organization
 
 from app.src.customers.models import (
@@ -32,6 +34,7 @@ from app.src.customers.services import (
 
 from app.src.customers.exceptions import CustomerAlreadyExistsError
 
+from app.src.users.models import User
 
 ORGANIZATION_ID = 1
 
@@ -859,3 +862,21 @@ def test_update_customer_route(client):
         existing_customer = db_session.get(Customer, customer.id)
         assert existing_customer is not None
         assert existing_customer.organization_id == 2
+
+    def test_employee_cannot_delete_customer(employee_client, db_session):
+        customer = Customer(
+            customer_type="individual",
+            email="customer@example.com",
+            organization_id=1
+        )
+        db_session.add(customer)
+        db_session.commit()
+        db_session.refresh(customer)
+
+        response = employee_client.delete(f"/customers/{customer.id}")
+
+        assert response.status_code == 403
+        assert response.json()["detail"] == "Non hai i permessi necessari"
+
+        # Verifichiamo che il cliente non sia stato eliminato
+        assert db_session.get(Customer, customer.id) is not None

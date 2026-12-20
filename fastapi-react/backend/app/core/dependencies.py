@@ -26,4 +26,13 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(oauth2_
     if user is None or user.organization_id != organization_id:
         raise credentials_exception
     return user
-        
+
+def get_current_admin(
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Non hai i permessi necessari"
+        )
+    return current_user

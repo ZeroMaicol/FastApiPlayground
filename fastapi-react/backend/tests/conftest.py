@@ -55,7 +55,30 @@ def client(db_session, data):
             id=1,
             email="test@example.com",
             password_hash="test",
-            organization_id=1
+            organization_id=1,
+            role="admin"
+        )
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = override_get_current_user
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()
+
+@pytest.fixture
+def employee_client(db_session, data):
+    def override_get_db():
+        yield db_session
+
+    def override_get_current_user():
+        return User(
+            id=2,
+            email="employee@example.com",
+            password_hash="test",
+            organization_id=1,
+            role="employee"
         )
 
     app.dependency_overrides[get_db] = override_get_db

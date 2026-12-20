@@ -1,8 +1,21 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
-"""CREATE"""
-class OrganizationCreate(BaseModel):
+
+class OrganizationBase(BaseModel):
     name: str
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Il nome dell'organizzazione non può essere vuoto")
+
+        return value
+    
+"""CREATE"""
+class OrganizationCreate(OrganizationBase):
     model_config = ConfigDict(extra="forbid")
 
 """RESPONSE"""
@@ -12,4 +25,5 @@ class OrganizationResponse(OrganizationCreate):
 
 """UPDATE"""
 class OrganizationUpdate(OrganizationCreate):
-    name: str
+    model_config = ConfigDict(extra="forbid")
+

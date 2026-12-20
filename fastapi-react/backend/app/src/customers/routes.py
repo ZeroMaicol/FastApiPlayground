@@ -17,7 +17,7 @@ from app.src.customers.services import (
 
 from app.src.customers.models import Customer
 from app.src.users.models import User
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_admin, get_current_user
 
 from app.src.customers.exceptions import CustomerAlreadyExistsError, CustomerTypeMismatchError
 
@@ -119,7 +119,7 @@ def update_customer(
 """DELETE"""
 
 @router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_customer(customer_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def delete_customer(customer_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin)):
     check = delete_customer_service(db, customer_id, current_user.organization_id)
     if check:
         return
