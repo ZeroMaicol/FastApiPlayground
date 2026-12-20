@@ -1,10 +1,12 @@
 from pydantic import BaseModel, EmailStr, ConfigDict
+from typing import Literal
 
 """CREATE"""
 class CustomerBase(BaseModel):
     email: EmailStr
     phone: str | None = None
     address: str | None = None
+    model_config = ConfigDict(extra="forbid")
 
 class IndividualCustomerCreate(CustomerBase):
     first_name: str
@@ -20,8 +22,7 @@ class BusinessCustomerCreate(CustomerBase):
 """RESPONSE"""
 class CustomerResponse(CustomerBase):
     id: int
-    customer_type: str
-    model_config = ConfigDict(from_attributes=True)
+    customer_type: Literal["individual", "business"]
 
 class IndividualCustomerResponse(CustomerResponse):
     first_name: str
@@ -39,6 +40,7 @@ class CustomerBaseUpdate(BaseModel):
     email: EmailStr
     phone: str | None
     address: str | None
+    model_config = ConfigDict(extra="forbid")
 
 class IndividualCustomerUpdate(CustomerBaseUpdate):
     first_name: str

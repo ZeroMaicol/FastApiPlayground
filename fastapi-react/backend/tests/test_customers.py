@@ -8,6 +8,9 @@ from app.src.customers.models import IndividualCustomer, BusinessCustomer, Custo
 from app.src.customers.schemas import IndividualCustomerCreate, BusinessCustomerCreate, IndividualCustomerUpdate, BusinessCustomerUpdate
 from app.src.customers.services import create_individual_customer, create_business_customer, update_customer, delete_customer, get_customer_by_id
 from app.src.customers.exceptions import CustomerAlreadyExistsError
+from app.src.customers.routes import delete_customer as delete_customer_route
+
+from fastapi import status
 
 def test_create_individual_customer(db_session): #db_session è una fixture che prende da conftest
     customer_data = IndividualCustomerCreate(
@@ -384,7 +387,7 @@ def test_update_business_with_existing_vat(db_session):
     assert customer.business.vat_number == "notsamevat"
     assert customer.business.business_name == "TEST"
 
-def test_delete_customer(db_session):
+def test_delete_customer_business(db_session):
     customer = BusinessCustomerCreate(
         business_name="Acme S.r.l.",
         vat_number="samevat",
@@ -402,3 +405,46 @@ def test_delete_customer(db_session):
         select(BusinessCustomer).where(BusinessCustomer.customer_id == customer.id)
     ).first()
     assert business is None
+
+def test_delete_customer_non_existent(db_session):
+    check = delete_customer(db_session, 123)
+    assert check is False
+
+def test_delete_customer_individual(db_session):
+    customer = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="first",
+        email="first@mail.it"
+    )
+    customer = create_individual_customer(db_session, customer)
+    check = delete_customer(db_session, customer.id)
+    assert check
+    assert get_customer_by_id(db_session, customer.id) is None
+    individual = db_session.scalars(
+        select(IndividualCustomer).where(IndividualCustomer.customer_id == customer.id)
+    ).first()
+    assert individual is None
+
+def test_client_status(client):
+        response = client.get("/health")
+        assert response.status_code == 200
+
+def test_delete_customer_business_route(db_session, client):
+    customer = BusinessCustomerCreate(
+        business_name="Acme S.r.l.",
+        vat_number="samevat",
+        pec="acme@pec.it",
+        sdi_code="ABCDEFG",
+        email="mail@test.iq",
+        phone="3331234561",
+        address="Via Roma 20"
+    )
+    customer = create_business_customer(db_session, customer)
+    state = client.delete(f"/customers/{customer.id}")
+    assert state.status_code == status.HTTP_204_NO_CONTENT
+    assert get_customer_by_id(db_session, customer.id) is None
+
+def test_delete_customer_business_route_non_existent(db_session, client):
+    state = client.delete(f"/customers/{1234}")
+    assert state.status_code == status.HTTP_404_NOT_FOUND
