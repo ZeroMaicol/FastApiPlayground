@@ -1,5 +1,5 @@
 #immagine di partenza
-FROM python:3.13-slim 
+FROM python:3.13-slim as base
 #directory di lavoro
 WORKDIR /app
 
@@ -12,3 +12,6 @@ COPY . .
 EXPOSE 8080
 #comando da eseguire ad avvio container
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+FROM base AS development
+COPY requirements-dev.txt .
+RUN pip install --no-cache-dir -r requirements-dev.txt

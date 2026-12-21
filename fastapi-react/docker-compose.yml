@@ -20,6 +20,7 @@ services:
     build:
       context: ./backend
       dockerfile: DockerFile
+      target: development
     container_name: fastapi_backend
     restart: always
     depends_on:
