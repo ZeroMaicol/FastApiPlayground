@@ -13,7 +13,8 @@ from app.src.customers.services import (
     get_customer_by_id as get_customer_by_id_service,
     update_customer as update_customer_service,
     delete_customer as delete_customer_service,
-    assign_customer as assign_customer_service
+    assign_customer as assign_customer_service,
+    get_customer_by_user as get_customer_by_user_service
 )
 
 from app.src.customers.models import Customer
@@ -42,7 +43,8 @@ def _customer_to_response(customer_data: Customer) -> IndividualCustomerResponse
             first_name=customer_data.individual.first_name,
             last_name=customer_data.individual.last_name,
             tax_code=customer_data.individual.tax_code,
-            assigned_user_id=customer_data.assigned_user_id
+            assigned_user_id=customer_data.assigned_user_id,
+            assigned_user=customer_data.assigned_user
         )
     if customer_data.customer_type == "business":
         return BusinessCustomerResponse(
@@ -55,7 +57,8 @@ def _customer_to_response(customer_data: Customer) -> IndividualCustomerResponse
             vat_number=customer_data.business.vat_number,
             pec=customer_data.business.pec,
             sdi_code=customer_data.business.sdi_code,
-            assigned_user_id=customer_data.assigned_user_id
+            assigned_user_id=customer_data.assigned_user_id,
+            assigned_user=customer_data.assigned_user
         )
     raise ValueError("Tipologia di cliente non supportata")
 
@@ -85,13 +88,13 @@ def create_business_customer(customer_data: BusinessCustomerCreate, db: Session 
 """READ"""
 @router.get("/", response_model=list[IndividualCustomerResponse | BusinessCustomerResponse])
 def get_customers(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    customer_list = get_customers_service(db, current_user.organization_id)
+    customer_list = get_customers_service(db, current_user.organization_id, current_user.id, current_user.role)
     return [_customer_to_response(customer) for customer in customer_list]
 
 @router.get("/{customer_id}", response_model=IndividualCustomerResponse | BusinessCustomerResponse)
-def get_customers_by_id(customer_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    customer = get_customer_by_id_service(db, customer_id, current_user.organization_id)
-    if not customer:
+def get_customer_by_id(customer_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    customer = get_customer_by_user_service(db, customer_id, current_user.organization_id, current_user.id, current_user.role)
+    if customer is None:
         raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Cliente non trovato"
@@ -108,7 +111,7 @@ def update_customer(
     current_user: User = Depends(get_current_user)
 ):
     try:
-        customer = update_customer_service(db, customer_id, customer_data, current_user.organization_id)
+        customer = update_customer_service(db, customer_id, customer_data, current_user.organization_id, current_user.id, current_user.role)
         if customer:
             return _customer_to_response(customer)
         raise HTTPException(

@@ -142,16 +142,41 @@ def create_business_customer(
 
 def get_customers(
         db: Session,
-        organization_id: int
+        organization_id: int,
+        user_id: int,
+        user_role: str
 ) -> list[Customer]:
+    query = select(Customer).where(
+        Customer.organization_id == organization_id
+    )
+    if user_role == "employee":
+        query = query.where(Customer.assigned_user_id == user_id)
     return db.scalars(
-        select(Customer)
-        .where(Customer.organization_id == organization_id).
-        options(
+        query.options(
             selectinload(Customer.individual),
-            selectinload(Customer.business)
+            selectinload(Customer.business),
+            selectinload(Customer.assigned_user)
         )
     ).all()
+
+def get_customer_by_user(
+    db: Session,
+    customer_id: int,
+    organization_id: int,
+    user_id: int,
+    user_role: str
+) -> Customer | None:
+    query = select(Customer).where(Customer.id == customer_id, Customer.organization_id == organization_id)
+    if user_role == "employee":
+            query = query.where(Customer.assigned_user_id == user_id)
+    customer = db.scalars(
+        query.options(
+            selectinload(Customer.individual),
+            selectinload(Customer.business),
+            selectinload(Customer.assigned_user)
+        )
+    ).first()
+    return customer
 
 def get_customer_by_id(
         db: Session,
@@ -171,11 +196,15 @@ def update_customer(
         db: Session,
         customer_id: int,
         customer_data: IndividualCustomerUpdate | BusinessCustomerUpdate,
-        organization_id: int
+        organization_id: int,
+        user_id: int,
+        user_role: str
 ) -> Customer | None:
     try:
         customer = get_customer_by_id(db, customer_id, organization_id)
         if customer is None:
+            return None
+        if user_role == "employee" and customer.assigned_user_id != user_id:
             return None
         _check_existing_email(db, customer_data.email, customer_id)
         customer.email=customer_data.email

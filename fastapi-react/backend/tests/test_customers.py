@@ -305,7 +305,7 @@ def test_update_individual_with_same_mail(db_session, data):
     )
 
     customer = update_customer(
-        db_session, customer.id, update_data, ORGANIZATION_ID
+        db_session, customer.id, update_data, ORGANIZATION_ID, 1, "admin"
     )
 
     assert customer is not None
@@ -347,7 +347,7 @@ def test_update_individual_with_existing_mail(db_session, data):
 
     with pytest.raises(CustomerAlreadyExistsError):
         update_customer(
-            db_session, customer.id, update_data, ORGANIZATION_ID
+            db_session, customer.id, update_data, ORGANIZATION_ID, 1, "admin"
         )
 
     db_session.refresh(customer)
@@ -378,7 +378,7 @@ def test_update_individual_with_same_tax(db_session, data):
     )
 
     customer = update_customer(
-        db_session, customer.id, update_data, ORGANIZATION_ID
+        db_session, customer.id, update_data, ORGANIZATION_ID, 1, "admin"
     )
 
     assert customer is not None
@@ -418,7 +418,7 @@ def test_update_individual_with_existing_tax(db_session, data):
 
     with pytest.raises(CustomerAlreadyExistsError):
         update_customer(
-            db_session, customer.id, update_data, ORGANIZATION_ID
+            db_session, customer.id, update_data, ORGANIZATION_ID, 1, "admin"
         )
 
     db_session.refresh(customer)
@@ -453,7 +453,7 @@ def test_update_business_with_same_vat(db_session, data):
     )
 
     customer = update_customer(
-        db_session, customer.id, update_data, ORGANIZATION_ID
+        db_session, customer.id, update_data, ORGANIZATION_ID, 1, "admin"
     )
 
     assert customer is not None
@@ -492,7 +492,7 @@ def test_update_business_with_existing_vat(db_session, data):
 
     with pytest.raises(CustomerAlreadyExistsError):
         update_customer(
-            db_session, customer.id, update_data, ORGANIZATION_ID
+            db_session, customer.id, update_data, ORGANIZATION_ID, 1, "admin"
         )
 
     db_session.refresh(customer)
@@ -673,7 +673,9 @@ def test_organization_cannot_update_other_organization_customer(db_session, data
         db_session,
         customer.id,
         update_data,
-        organization_id=1
+        organization_id=1,
+        user_id=1,
+        user_role="admin"
     )
 
     assert result is None
@@ -1088,7 +1090,7 @@ def test_admin_can_unassign_customer(db_session):
     assert result.assigned_user_id is None
     assert result.assigned_user is None
 
-def test_admin_can_assign_customer_to_self(client, db_session):
+def test_admin_can_assign_customer_to_self_route(client, db_session):
     admin = User(
         id=1,
         email="admin@example.com",
@@ -1123,7 +1125,7 @@ def test_admin_can_assign_customer_to_self(client, db_session):
     assert response.status_code == 200
     assert response.json()["assigned_user_id"] == admin.id
 
-def test_admin_can_assign_customer_to_employee(client, db_session):
+def test_admin_can_assign_customer_to_employee_route(client, db_session):
     admin = User(
         id=1,
         email="admin@example.com",
@@ -1310,3 +1312,972 @@ def test_admin_cannot_assign_nonexistent_customer(client, db_session):
     )
 
     assert response.status_code == 404
+
+def test_admin_can_get_customer_with_assigned_user(client, db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="admin"
+    )
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1,
+        assigned_user=employee
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([admin, employee, customer, individual])
+    db_session.commit()
+
+    response = client.get("/customers/1")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert data["assigned_user_id"] == 2
+    assert data["assigned_user"]["id"] == 2
+    assert data["assigned_user"]["email"] == "employee@example.com"
+    assert data["assigned_user"]["role"] == "employee"
+    assert "password_hash" not in data["assigned_user"]
+
+def test_admin_can_get_customer_without_assigned_user(client, db_session):
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([customer, individual])
+    db_session.commit()
+
+    response = client.get("/customers/1")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert data["assigned_user_id"] is None
+    assert data["assigned_user"] is None
+
+def test_employee_can_only_see_assigned_customers(employee_client, db_session):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    other_employee = User(
+        id=3,
+        email="other@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    assigned_customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="assigned@example.com",
+        organization_id=1,
+        assigned_user=employee
+    )
+
+    other_customer = Customer(
+        id=2,
+        customer_type="individual",
+        email="other@example.com",
+        organization_id=1,
+        assigned_user=other_employee
+    )
+
+    unassigned_customer = Customer(
+        id=3,
+        customer_type="individual",
+        email="unassigned@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([
+        employee,
+        other_employee,
+        assigned_customer,
+        other_customer,
+        unassigned_customer
+    ])
+
+    db_session.add_all([
+        IndividualCustomer(
+            customer=assigned_customer,
+            first_name="Mario",
+            last_name="Rossi",
+            tax_code="RSSMRA80A01H501U"
+        ),
+        IndividualCustomer(
+            customer=other_customer,
+            first_name="Luca",
+            last_name="Bianchi",
+            tax_code="BNCLCU80A01H501U"
+        ),
+        IndividualCustomer(
+            customer=unassigned_customer,
+            first_name="Anna",
+            last_name="Verdi",
+            tax_code="VRDNNA80A01H501U"
+        )
+    ])
+
+    db_session.commit()
+
+    response = employee_client.get("/customers/")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert len(data) == 1
+    assert data[0]["email"] == "assigned@example.com"
+    assert data[0]["assigned_user_id"] == 2
+
+def test_admin_can_see_all_customers(client, db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="admin"
+    )
+
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    other_employee = User(
+        id=3,
+        email="other@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customers = [
+        Customer(
+            id=1,
+            customer_type="individual",
+            email="assigned@example.com",
+            organization_id=1,
+            assigned_user=employee
+        ),
+        Customer(
+            id=2,
+            customer_type="individual",
+            email="other@example.com",
+            organization_id=1,
+            assigned_user=other_employee
+        ),
+        Customer(
+            id=3,
+            customer_type="individual",
+            email="unassigned@example.com",
+            organization_id=1
+        )
+    ]
+
+    db_session.add_all([admin, employee, other_employee, *customers])
+
+    for customer, first_name, last_name, tax_code in [
+        (customers[0], "Mario", "Rossi", "RSSMRA80A01H501U"),
+        (customers[1], "Luca", "Bianchi", "BNCLCU80A01H501U"),
+        (customers[2], "Anna", "Verdi", "VRDNNA80A01H501U")
+    ]:
+        db_session.add(
+            IndividualCustomer(
+                customer=customer,
+                first_name=first_name,
+                last_name=last_name,
+                tax_code=tax_code
+            )
+        )
+
+    db_session.commit()
+
+    response = client.get("/customers/")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert len(data) == 3
+    assert {customer["email"] for customer in data} == {
+        "assigned@example.com",
+        "other@example.com",
+        "unassigned@example.com"
+    }
+
+def test_employee_cannot_get_customer_assigned_to_another_employee(employee_client, db_session):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    other_employee = User(
+        id=3,
+        email="other@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1,
+        assigned_user=other_employee
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([employee, other_employee, customer, individual])
+    db_session.commit()
+
+    response = employee_client.get("/customers/1")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Cliente non trovato"
+
+def test_employee_cannot_get_unassigned_customer(employee_client, db_session):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([employee, customer, individual])
+    db_session.commit()
+
+    response = employee_client.get("/customers/1")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Cliente non trovato"
+
+def test_employee_can_update_assigned_customer(db_session, data):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=ORGANIZATION_ID,
+        role="employee"
+    )
+
+    db_session.add(employee)
+    db_session.commit()
+
+    customer_data = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U",
+        email="mario@example.com",
+        phone="3331234567",
+        address="Via Roma 10"
+    )
+
+    customer = create_individual_customer(
+        db_session, customer_data, ORGANIZATION_ID
+    )
+
+    customer.assigned_user_id = employee.id
+    db_session.commit()
+
+    update_data = IndividualCustomerUpdate(
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="RSSMRA80A01H501U",
+        email="mario@example.com",
+        phone="3331234567",
+        address="Via Roma 10"
+    )
+
+    updated_customer = update_customer(
+        db_session,
+        customer.id,
+        update_data,
+        ORGANIZATION_ID,
+        user_id=employee.id,
+        user_role="employee"
+    )
+
+    assert updated_customer is not None
+    assert updated_customer.individual.first_name == "Luigi"
+    assert updated_customer.individual.last_name == "Verdi"
+
+def test_employee_cannot_update_customer_assigned_to_another_employee_service(db_session, data):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=ORGANIZATION_ID,
+        role="employee"
+    )
+
+    other_employee = User(
+        id=3,
+        email="other@example.com",
+        password_hash="test",
+        organization_id=ORGANIZATION_ID,
+        role="employee"
+    )
+
+    db_session.add_all([employee, other_employee])
+    db_session.commit()
+
+    customer_data = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U",
+        email="mario@example.com",
+        phone="3331234567",
+        address="Via Roma 10"
+    )
+
+    customer = create_individual_customer(
+        db_session, customer_data, ORGANIZATION_ID
+    )
+
+    customer.assigned_user_id = other_employee.id
+    db_session.commit()
+
+    update_data = IndividualCustomerUpdate(
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="RSSMRA80A01H501U",
+        email="mario@example.com",
+        phone="3331234567",
+        address="Via Roma 10"
+    )
+
+    result = update_customer(
+        db_session,
+        customer.id,
+        update_data,
+        ORGANIZATION_ID,
+        user_id=employee.id,
+        user_role="employee"
+    )
+
+    assert result is None
+
+    db_session.refresh(customer)
+    assert customer.individual.first_name == "Mario"
+
+def test_employee_cannot_update_unassigned_customer(db_session, data):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=ORGANIZATION_ID,
+        role="employee"
+    )
+
+    db_session.add(employee)
+    db_session.commit()
+
+    customer_data = IndividualCustomerCreate(
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U",
+        email="mario@example.com",
+        phone="3331234567",
+        address="Via Roma 10"
+    )
+
+    customer = create_individual_customer(
+        db_session, customer_data, ORGANIZATION_ID
+    )
+
+    update_data = IndividualCustomerUpdate(
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="RSSMRA80A01H501U",
+        email="mario@example.com",
+        phone="3331234567",
+        address="Via Roma 10"
+    )
+
+    result = update_customer(
+        db_session,
+        customer.id,
+        update_data,
+        ORGANIZATION_ID,
+        user_id=employee.id,
+        user_role="employee"
+    )
+
+    assert result is None
+
+    db_session.refresh(customer)
+    assert customer.individual.first_name == "Mario"
+
+def test_employee_cannot_update_customer_assigned_to_another_employee_route(employee_client, db_session):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    other_employee = User(
+        id=3,
+        email="other@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="mario@example.com",
+        organization_id=1,
+        assigned_user=other_employee
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([
+        employee,
+        other_employee,
+        customer,
+        individual
+    ])
+    db_session.commit()
+
+    response = employee_client.put(
+        "/customers/1",
+        json={
+            "first_name": "Luigi",
+            "last_name": "Verdi",
+            "tax_code": "RSSMRA80A01H501U",
+            "email": "mario@example.com",
+            "phone": "3331234567",
+            "address": "Via Roma 10"
+        }
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Cliente non trovato"
+
+    db_session.refresh(customer)
+    assert customer.individual.first_name == "Mario"
+
+def test_employee_cannot_update_unassigned_customer_route(employee_client, db_session):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="mario@example.com",
+        organization_id=1
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([employee, customer, individual])
+    db_session.commit()
+
+    response = employee_client.put(
+        "/customers/1",
+        json={
+            "first_name": "Luigi",
+            "last_name": "Verdi",
+            "tax_code": "RSSMRA80A01H501U",
+            "email": "mario@example.com",
+            "phone": "3331234567",
+            "address": "Via Roma 10"
+        }
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Cliente non trovato"
+
+    db_session.refresh(customer)
+    assert customer.individual.first_name == "Mario"
+
+def test_employee_can_update_assigned_customer_route(employee_client, db_session):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="mario@example.com",
+        organization_id=1,
+        assigned_user=employee
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([employee, customer, individual])
+    db_session.commit()
+
+    response = employee_client.put(
+        "/customers/1",
+        json={
+            "first_name": "Luigi",
+            "last_name": "Verdi",
+            "tax_code": "RSSMRA80A01H501U",
+            "email": "mario@example.com",
+            "phone": "3331234567",
+            "address": "Via Roma 10"
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.json()["first_name"] == "Luigi"
+    assert response.json()["last_name"] == "Verdi"
+
+    db_session.refresh(customer)
+    assert customer.individual.first_name == "Luigi"
+
+def test_admin_can_update_customer_assigned_to_employee_route(client, db_session):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="mario@example.com",
+        organization_id=1,
+        assigned_user=employee
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([employee, customer, individual])
+    db_session.commit()
+
+    response = client.put(
+        "/customers/1",
+        json={
+            "first_name": "Luigi",
+            "last_name": "Verdi",
+            "tax_code": "RSSMRA80A01H501U",
+            "email": "mario@example.com",
+            "phone": "3331234567",
+            "address": "Via Roma 10"
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.json()["first_name"] == "Luigi"
+    assert response.json()["last_name"] == "Verdi"
+
+    db_session.refresh(customer)
+    assert customer.individual.first_name == "Luigi"
+
+def test_admin_cannot_update_customer_from_another_organization_route(
+    client, db_session
+):
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="mario@example.com",
+        organization_id=2
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([customer, individual])
+    db_session.commit()
+
+    response = client.put(
+        "/customers/1",
+        json={
+            "first_name": "Luigi",
+            "last_name": "Verdi",
+            "tax_code": "RSSMRA80A01H501U",
+            "email": "mario@example.com",
+            "phone": "3331234567",
+            "address": "Via Roma 10"
+        }
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Cliente non trovato"
+
+    db_session.refresh(customer)
+    assert customer.individual.first_name == "Mario"
+
+def test_admin_cannot_update_nonexistent_customer_route(client):
+    response = client.put("/customers/999", json={
+        "first_name": "Luigi",
+        "last_name": "Verdi",
+        "tax_code": "RSSMRA80A01H501U",
+        "email": "mario@example.com",
+        "phone": "3331234567",
+        "address": "Via Roma 10"
+    })
+
+    assert response.status_code == 404
+
+def test_employee_cannot_update_customer_from_another_organization_route(
+    employee_client, db_session
+):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="mario@example.com",
+        organization_id=2
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([employee, customer, individual])
+    db_session.commit()
+
+    response = employee_client.put("/customers/1", json={
+        "first_name": "Luigi",
+        "last_name": "Verdi",
+        "tax_code": "RSSMRA80A01H501U",
+        "email": "mario@example.com",
+        "phone": "3331234567",
+        "address": "Via Roma 10"
+    })
+
+    assert response.status_code == 404
+    db_session.refresh(customer)
+    assert customer.individual.first_name == "Mario"
+
+def test_employee_cannot_update_nonexistent_customer_route(employee_client):
+    response = employee_client.put("/customers/999", json={
+        "first_name": "Luigi",
+        "last_name": "Verdi",
+        "tax_code": "RSSMRA80A01H501U",
+        "email": "mario@example.com",
+        "phone": "3331234567",
+        "address": "Via Roma 10"
+    })
+
+    assert response.status_code == 404
+
+def test_employee_can_update_assigned_business_customer_route(
+    employee_client, db_session
+):
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="business",
+        email="azienda@example.com",
+        organization_id=1,
+        assigned_user=employee
+    )
+
+    business = BusinessCustomer(
+        customer=customer,
+        business_name="Acme S.r.l.",
+        vat_number="12345678901"
+    )
+
+    db_session.add_all([employee, customer, business])
+    db_session.commit()
+
+    response = employee_client.put("/customers/1", json={
+        "business_name": "Acme Italia S.r.l.",
+        "vat_number": "12345678901",
+        "email": "azienda@example.com",
+        "phone": "3331234567",
+        "address": "Via Roma 10",
+        "pec": "acme@pec.it",
+        "sdi_code": "ABCDEFG"
+    })
+
+    assert response.status_code == 200
+    assert response.json()["business_name"] == "Acme Italia S.r.l."
+
+    db_session.refresh(customer)
+    assert customer.business.business_name == "Acme Italia S.r.l."
+
+def test_admin_can_update_unassigned_business_customer_route(client, db_session):
+    customer = Customer(
+        id=1,
+        customer_type="business",
+        email="azienda@example.com",
+        organization_id=1
+    )
+
+    business = BusinessCustomer(
+        customer=customer,
+        business_name="Acme S.r.l.",
+        vat_number="12345678901"
+    )
+
+    db_session.add_all([customer, business])
+    db_session.commit()
+
+    response = client.put("/customers/1", json={
+        "business_name": "Acme Italia S.r.l.",
+        "vat_number": "12345678901",
+        "email": "azienda@example.com",
+        "phone": "3331234567",
+        "address": "Via Roma 10",
+        "pec": "acme@pec.it",
+        "sdi_code": "ABCDEFG"
+    })
+
+    assert response.status_code == 200
+    assert response.json()["business_name"] == "Acme Italia S.r.l."
+
+def test_update_customer_with_existing_email_route(client, db_session):
+    first = Customer(
+        id=1,
+        customer_type="individual",
+        email="first@example.com",
+        organization_id=1
+    )
+    first_individual = IndividualCustomer(
+        customer=first,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    second = Customer(
+        id=2,
+        customer_type="individual",
+        email="second@example.com",
+        organization_id=1
+    )
+    second_individual = IndividualCustomer(
+        customer=second,
+        first_name="Luigi",
+        last_name="Verdi",
+        tax_code="VRDLGU80A01H501X"
+    )
+
+    db_session.add_all([first, first_individual, second, second_individual])
+    db_session.commit()
+
+    response = client.put("/customers/2", json={
+        "first_name": "Luigi",
+        "last_name": "Verdi",
+        "tax_code": "VRDLGU80A01H501X",
+        "email": "first@example.com",
+        "phone": "3331234567",
+        "address": "Via Roma 10"
+    })
+
+    assert response.status_code == 409
+
+def test_admin_can_delete_business_customer_route(client, db_session):
+    customer = Customer(
+        id=1,
+        customer_type="business",
+        email="azienda@example.com",
+        organization_id=1
+    )
+
+    business = BusinessCustomer(
+        customer=customer,
+        business_name="Acme S.r.l.",
+        vat_number="12345678901"
+    )
+
+    db_session.add_all([customer, business])
+    db_session.commit()
+
+    response = client.delete("/customers/1")
+
+    assert response.status_code == 204
+
+    assert db_session.get(Customer, 1) is None
+    assert db_session.get(BusinessCustomer, 1) is None
+
+def test_admin_can_delete_individual_customer_route(client, db_session):
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="mario@example.com",
+        organization_id=1
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([customer, individual])
+    db_session.commit()
+
+    response = client.delete("/customers/1")
+
+    assert response.status_code == 204
+
+    assert db_session.get(Customer, 1) is None
+    assert db_session.get(IndividualCustomer, 1) is None
+
+def test_employee_cannot_delete_customer_route(employee_client, db_session):
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="mario@example.com",
+        organization_id=1
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([customer, individual])
+    db_session.commit()
+
+    response = employee_client.delete("/customers/1")
+
+    assert response.status_code == 403
+    assert db_session.get(Customer, 1) is not None
+
+def test_admin_cannot_delete_customer_from_another_organization_route(client, db_session):
+    other_organization = Organization(
+        id=2,
+        name="Altra organizzazione"
+    )
+
+    customer = Customer(
+        id=1,
+        customer_type="individual",
+        email="mario@example.com",
+        organization_id=2
+    )
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([other_organization, customer, individual])
+    db_session.commit()
+
+    response = client.delete("/customers/1")
+
+    assert response.status_code == 404
+    assert db_session.get(Customer, 1) is not None

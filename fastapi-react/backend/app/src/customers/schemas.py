@@ -22,23 +22,31 @@ class BusinessCustomerCreate(CustomerBase):
 class CustomerAssign(BaseModel):
     user_id: int | None = None
 
+
 """RESPONSE"""
+class AssignedUserResponse(BaseModel):
+    id: int
+    email: EmailStr
+    role: str
+    model_config = ConfigDict(from_attributes=True)
+
 class CustomerResponse(CustomerBase):
     id: int
+    assigned_user_id: int | None
+    assigned_user: AssignedUserResponse | None = None
     customer_type: Literal["individual", "business"]
 
 class IndividualCustomerResponse(CustomerResponse):
     first_name: str
     last_name: str
     tax_code: str
-    assigned_user_id: int | None
+    
     
 class BusinessCustomerResponse(CustomerResponse):
     business_name: str
     vat_number: str
     pec: EmailStr | None = None
     sdi_code: str | None = None
-    assigned_user_id: int | None
 
 """UPDATE"""
 class CustomerBaseUpdate(BaseModel):

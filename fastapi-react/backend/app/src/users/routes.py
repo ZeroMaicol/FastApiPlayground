@@ -79,7 +79,7 @@ def update_user_profile(user_data: UserProfileUpdate, db: Session = Depends(get_
         )
 
 @router.patch("/{user_id}", response_model=UserResponse)
-def update_employee(user_id, employee_data: EmployeeUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin)):
+def update_employee(user_id: int, employee_data: EmployeeUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin)):
     try:
         employee = update_employee_service(
             db,

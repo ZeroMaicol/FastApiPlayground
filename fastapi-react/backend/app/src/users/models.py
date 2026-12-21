@@ -33,6 +33,13 @@ class User(Base):
         default="admin"
     )
 
+    token_version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0"
+    )
+
     assigned_customers: Mapped[list["Customer"]] = relationship(
         back_populates="assigned_user"
     )

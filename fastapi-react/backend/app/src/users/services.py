@@ -51,7 +51,7 @@ def login_user(db: Session, user_data: UserLogin) -> TokenResponse:
         raise InvalidCredentialsError
     if not verify_password(user_data.password, user.password_hash):
         raise InvalidCredentialsError
-    token = create_access_token(user.id, user.organization_id)
+    token = create_access_token(user.id, user.organization_id, user.token_version)
     return TokenResponse(
         access_token=token,
         token_type="bearer"
@@ -82,6 +82,7 @@ def update_user_profile(db: Session, user_id: int, user_data: UserProfileUpdate,
             user.email = user_data.email
         if user_data.password is not None:
             user.password_hash = hash_password(user_data.password)
+            user.token_version += 1
         db.commit()
         db.refresh(user)
         return user

@@ -94,3 +94,12 @@ def data(db_session):
     organization = Organization(id=1, name="Test Organization")
     db_session.add(organization)
     db_session.commit()
+
+@pytest.fixture
+def anonymous_client():
+    app.dependency_overrides.clear()
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()

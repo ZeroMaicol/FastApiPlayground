@@ -1,41 +1,26 @@
 import pytest
-from unittest.mock import patch
 
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 
-from fastapi import status
-
-from app.core.security import hash_password, verify_password
+from app.core.security import hash_password, verify_password, create_access_token
 
 from app.src.organizations.models import Organization
 
-from app.src.customers.models import (
-    Customer,
-    IndividualCustomer,
-    BusinessCustomer
-)
-
-from app.src.customers.schemas import (
-    IndividualCustomerCreate,
-    BusinessCustomerCreate,
-    IndividualCustomerUpdate,
-    BusinessCustomerUpdate
-)
-
-from app.src.customers.services import (
-    create_individual_customer,
-    create_business_customer,
-    update_customer,
-    delete_customer,
-    get_customer_by_id
-)
-
-from app.src.customers.exceptions import CustomerAlreadyExistsError
-
 from app.src.users.models import User
+from app.src.users.schemas import UserProfileUpdate, UserLogin, UserRegister, EmployeeCreate
+from app.src.users.services import update_user_profile, login_user
 
 from app.core.dependencies import get_current_user
+
+from pydantic import ValidationError
+
+from datetime import datetime, timedelta, timezone
+
+import jwt
+
+from app.core.config import settings
+
 
 ORGANIZATION_ID = 1
 
@@ -468,3 +453,296 @@ def test_unauthenticated_user_cannot_update_own_profile(client):
     )
 
     assert response.status_code == 401
+
+def test_update_password_increments_token_version(db_session):
+    user = User(
+        email="version@test.it",
+        password_hash=hash_password("OldPassword123!"),
+        organization_id=1,
+        role="admin",
+        token_version=0
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    user_data = UserProfileUpdate(password="NewPassword123!")
+
+    updated_user = update_user_profile(
+        db_session,
+        user.id,
+        user_data,
+        1
+    )
+
+    assert updated_user is not None
+    assert updated_user.token_version == 1
+    assert verify_password("NewPassword123!", updated_user.password_hash)
+
+def test_old_token_is_invalid_after_password_change(db_session):
+    user = User(
+        email="token@test.it",
+        password_hash=hash_password("OldPassword123!"),
+        organization_id=1,
+        role="admin",
+        token_version=0
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    old_token = create_access_token(
+        user.id,
+        user.organization_id,
+        user.token_version
+    )
+
+    credentials = HTTPAuthorizationCredentials(
+        scheme="Bearer",
+        credentials=old_token
+    )
+
+    update_user_profile(
+        db_session,
+        user.id,
+        UserProfileUpdate(password="NewPassword123!"),
+        1
+    )
+
+    with pytest.raises(HTTPException) as error:
+        get_current_user(credentials=credentials, db=db_session)
+
+    assert error.value.status_code == 401
+
+def test_new_token_works_after_password_change(db_session):
+    user = User(
+        email="newtoken@test.it",
+        password_hash=hash_password("OldPassword123!"),
+        organization_id=1,
+        role="admin",
+        token_version=0
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    update_user_profile(
+        db_session,
+        user.id,
+        UserProfileUpdate(password="NewPassword123!"),
+        1
+    )
+
+    token_response = login_user(
+        db_session,
+        UserLogin(
+            email="newtoken@test.it",
+            password="NewPassword123!"
+        )
+    )
+
+    credentials = HTTPAuthorizationCredentials(
+        scheme="Bearer",
+        credentials=token_response.access_token
+    )
+
+    authenticated_user = get_current_user(
+        credentials=credentials,
+        db=db_session
+    )
+
+    assert authenticated_user.id == user.id
+    assert authenticated_user.token_version == 1
+
+@pytest.mark.parametrize("schema,data", [
+    (UserRegister, {
+        "email": "test@example.com",
+        "password": "short",
+        "organization_name": "Test"
+    }),
+    (UserLogin, {
+        "email": "test@example.com",
+        "password": "short"
+    }),
+    (EmployeeCreate, {
+        "email": "test@example.com",
+        "password": "short"
+    }),
+    (UserProfileUpdate, {
+        "password": "short"
+    })
+])
+def test_password_too_short(schema, data):
+    with pytest.raises(ValidationError):
+        schema(**data)
+
+@pytest.mark.parametrize("schema,data", [
+    (UserRegister, {
+        "email": "test@example.com",
+        "password": "a" * 129,
+        "organization_name": "Test"
+    }),
+    (UserLogin, {
+        "email": "test@example.com",
+        "password": "a" * 129
+    }),
+    (EmployeeCreate, {
+        "email": "test@example.com",
+        "password": "a" * 129
+    }),
+    (UserProfileUpdate, {
+        "password": "a" * 129
+    })
+])
+def test_password_too_long(schema, data):
+    with pytest.raises(ValidationError):
+        schema(**data)   
+
+
+@pytest.mark.parametrize("schema,data", [
+    (UserRegister, {
+        "email": "test@example.com",
+        "password": "        ",
+        "organization_name": "Test"
+    }),
+    (UserLogin, {
+        "email": "test@example.com",
+        "password": "        "
+    }),
+    (EmployeeCreate, {
+        "email": "test@example.com",
+        "password": "        "
+    }),
+    (UserProfileUpdate, {
+        "password": "        "
+    })
+])
+def test_password_only_spaces(schema, data):
+    with pytest.raises(ValidationError):
+        schema(**data)
+
+def test_expired_token_is_rejected(db_session):
+    user = User(
+        email="expired@test.it",
+        password_hash=hash_password("Password123!"),
+        organization_id=1,
+        role="admin",
+        token_version=0
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    expired_payload = {
+        "sub": str(user.id),
+        "organization_id": user.organization_id,
+        "token_version": user.token_version,
+        "exp": datetime.now(timezone.utc) - timedelta(minutes=1)
+    }
+
+    expired_token = jwt.encode(
+        expired_payload,
+        settings.JWT_SECRET,
+        algorithm=settings.JWT_ALGORITHM
+    )
+
+    credentials = HTTPAuthorizationCredentials(
+        scheme="Bearer",
+        credentials=expired_token
+    )
+
+    with pytest.raises(HTTPException) as error:
+        get_current_user(credentials=credentials, db=db_session)
+
+    assert error.value.status_code == 401
+
+def test_login_with_nonexistent_email(client):
+    response = client.post(
+        "/users/login",
+        json={
+            "email": "missing@test.it",
+            "password": "Password123!"
+        }
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Email o password non corrette"
+
+def test_login_with_wrong_password(client, db_session):
+    user = User(
+        email="login@test.it",
+        password_hash=hash_password("CorrectPassword123!"),
+        organization_id=1,
+        role="admin",
+        token_version=0
+    )
+    db_session.add(user)
+    db_session.commit()
+
+    response = client.post(
+        "/users/login",
+        json={
+            "email": "login@test.it",
+            "password": "WrongPassword123!"
+        }
+    )
+
+    assert response.status_code == 401
+
+def test_login_success(client, db_session):
+    user = User(
+        email="success@test.it",
+        password_hash=hash_password("Password123!"),
+        organization_id=1,
+        role="admin",
+        token_version=0
+    )
+    db_session.add(user)
+    db_session.commit()
+
+    response = client.post(
+        "/users/login",
+        json={
+            "email": "success@test.it",
+            "password": "Password123!"
+        }
+    )
+
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+    assert response.json()["token_type"] == "bearer"
+
+def test_employee_cannot_get_users(employee_client):
+    response = employee_client.get("/users/")
+
+    assert response.status_code == 403
+
+def test_unauthenticated_user_cannot_get_profile(anonymous_client):
+    response = anonymous_client.get("/users/me")
+
+    assert response.status_code == 401
+
+def test_register_rejects_extra_fields(client):
+    response = client.post(
+        "/users/register",
+        json={
+            "email": "extra@test.it",
+            "password": "Password123!",
+            "organization_name": "Test",
+            "role": "admin"
+        }
+    )
+
+    assert response.status_code == 422
+
+def test_register_rejects_short_password(client):
+    response = client.post(
+        "/users/register",
+        json={
+            "email": "short@test.it",
+            "password": "short",
+            "organization_name": "Test"
+        }
+    )
+
+    assert response.status_code == 422
