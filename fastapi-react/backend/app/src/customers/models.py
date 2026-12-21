@@ -2,6 +2,12 @@ from sqlalchemy import Integer, String, ForeignKey
 from app.core.database import Base
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.src.organizations.models import Organization
+    from app.src.users.models import User
+
 class Customer(Base):
     __tablename__ = "customers"
 
@@ -12,6 +18,11 @@ class Customer(Base):
 
     customer_type: Mapped[str] = mapped_column(
         String(20),
+        nullable=False
+    )
+
+    organization_id: Mapped[int] = mapped_column(
+        ForeignKey("organizations.id"),
         nullable=False
     )
 
@@ -31,6 +42,19 @@ class Customer(Base):
         nullable=True
     )
 
+    assigned_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    assigned_user: Mapped["User | None"] = relationship(
+        back_populates="assigned_customers"
+    )
+
+    organization: Mapped["Organization"] = relationship(
+        back_populates="customers"
+    )
+    
     individual: Mapped["IndividualCustomer | None"] = relationship(
         back_populates="customer",
         uselist=False,

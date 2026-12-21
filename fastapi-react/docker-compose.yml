@@ -20,6 +20,7 @@ services:
     build:
       context: ./backend
       dockerfile: DockerFile
+      target: development
     container_name: fastapi_backend
     restart: always
     depends_on:
@@ -28,6 +29,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
     ports:
       - "8000:8000"
 volumes:
