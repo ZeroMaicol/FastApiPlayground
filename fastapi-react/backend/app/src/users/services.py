@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from app.src.users.models import User
-from app.src.users.schemas import UserRegister, UserLogin, TokenResponse, EmployeeCreate, EmployeeUpdate
+from app.src.users.schemas import UserRegister, UserLogin, TokenResponse, EmployeeCreate, EmployeeUpdate, UserProfileUpdate
 from app.src.organizations.models import Organization
 from app.core.security import hash_password
 from app.src.users.exceptions import UserAlreadyExistsError, InvalidCredentialsError
@@ -67,6 +67,31 @@ def get_users(db: Session, organization_id: int) -> list[User]:
         )
     ).all()
 
+def update_user_profile(db: Session, user_id: int, user_data: UserProfileUpdate, organization_id: int) -> User | None:
+    try:
+        user = db.scalars(
+            select(User).where(
+                User.id == user_id,
+                User.organization_id == organization_id
+            )
+        ).first()
+        if user is None:
+            return None
+        if user_data.email is not None:
+            _check_existing_email(db, user_data.email, user_id)
+            user.email = user_data.email
+        if user_data.password is not None:
+            user.password_hash = hash_password(user_data.password)
+        db.commit()
+        db.refresh(user)
+        return user
+    except IntegrityError:
+        db.rollback()
+        raise UserAlreadyExistsError("Email già registrata")
+    except Exception:
+        db.rollback()
+        raise
+
 def create_employee(db: Session, employee_data: EmployeeCreate, organization_id: int) -> User:
     try:
         _check_existing_email(db, employee_data.email)
@@ -87,7 +112,7 @@ def create_employee(db: Session, employee_data: EmployeeCreate, organization_id:
         db.rollback()
         raise
 
-def update_employee(db: Session, user_id: int, employee_data: EmployeeCreate, organization_id: int) -> User:
+def update_employee(db: Session, user_id: int, employee_data: EmployeeUpdate, organization_id: int) -> User | None:
     try:
         employee = db.scalars(
             select(User).where(

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, EmailStr, ConfigDict, model_validator, field_validator
 
 """CREATE"""
 class UserRegister(BaseModel):
@@ -17,11 +17,31 @@ class EmployeeCreate(BaseModel):
     password: str
     model_config = ConfigDict(extra="forbid")
 
+"""UPDATE"""
+class UserProfileUpdate(BaseModel):
+    email: EmailStr | None = None
+    password: str | None = None
+    model_config = ConfigDict(extra="forbid")
+    @model_validator(mode="after")
+    def validate(self):
+            if not self.email and not self.password:
+                raise ValueError("Devi settare almeno o la mail o la password")
+            return self
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str | None) -> str | None:
+        if value is not None:
+            check = value.strip()
+            if not check:
+                raise ValueError("La password non può essere vuota")
+        return value
+
 class EmployeeUpdate(BaseModel):
     email: EmailStr | None = None
     password: str | None = None
     model_config = ConfigDict(extra="forbid")
 
+"""RESPONSE"""
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

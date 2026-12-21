@@ -35,6 +35,8 @@ from app.src.customers.exceptions import CustomerAlreadyExistsError
 
 from app.src.users.models import User
 
+from app.core.dependencies import get_current_user
+
 ORGANIZATION_ID = 1
 
 #EMPLOYEES
@@ -167,7 +169,7 @@ def test_admin_can_update_employee(client, db_session):
     assert employee.email == "newemployee@example.com"
     assert verify_password("newpassword", employee.password_hash)
 
-    def test_employee_cannot_update_user(employee_client, db_session):
+def test_employee_cannot_update_user(employee_client, db_session):
         user = User(
             email="target@example.com",
             password_hash=hash_password("password123"),
@@ -244,21 +246,31 @@ def test_admin_cannot_update_user_with_existing_email(
     assert response.status_code == 409
 
     #TEST DELETE EMPLOYEE
-    def test_admin_can_delete_employee(client, db_session):
-        employee = User(
-            email="employee@example.com",
-            password_hash="hashed",
-            organization_id=1,
-            role="employee"
-        )
-        db_session.add(employee)
-        db_session.commit()
-        db_session.refresh(employee)
+def test_admin_can_delete_employee(client, db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+    db_session.add(admin)
+    db_session.commit()
 
-        response = client.delete(f"/users/{employee.id}")
+    employee = User(
+        email="employee@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="employee"
+    )
+    db_session.add(employee)
+    db_session.commit()
+    db_session.refresh(employee)
 
-        assert response.status_code == 204
-        assert db_session.get(User, employee.id) is None
+    response = client.delete(f"/users/{employee.id}")
+
+    assert response.status_code == 204
+    assert db_session.get(User, employee.id) is None
 
 def test_admin_cannot_delete_itself(client, db_session):
     response = client.delete("/users/1")
@@ -340,3 +352,119 @@ def test_admin_cannot_delete_another_admin(client, db_session):
 
     assert response.status_code == 404
     assert db_session.get(User, admin.id) is not None
+
+def test_admin_can_update_own_email(client, db_session):
+    logged_admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+    
+    db_session.add(logged_admin)
+    db_session.commit()
+    db_session.refresh(logged_admin)
+    response = client.patch(
+        "/users/me",
+        json={"email": "newadmin@example.com"}
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "newadmin@example.com"
+
+def test_employee_can_update_own_email(employee_client, db_session):
+    logged_employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+        
+    db_session.add(logged_employee)
+    db_session.commit()
+    db_session.refresh(logged_employee)
+    response = employee_client.patch(
+        "/users/me",
+        json={"email": "newemployee@example.com"}
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "newemployee@example.com"
+
+def test_employee_can_update_own_password(employee_client, db_session):
+    logged_employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+        
+    db_session.add(logged_employee)
+    db_session.commit()
+    db_session.refresh(logged_employee)
+    response = employee_client.patch(
+        "/users/me",
+        json={"password": "newpassword"}
+    )
+    assert response.status_code == 200
+    assert "password" not in response.json()
+    assert "password_hash" not in response.json()
+    assert verify_password("newpassword", logged_employee.password_hash)
+
+def test_employee_cannot_update_own_password_empty(employee_client, db_session):
+    logged_employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="test",
+        organization_id=1,
+        role="employee"
+    )
+        
+    db_session.add(logged_employee)
+    db_session.commit()
+    db_session.refresh(logged_employee)
+    response = employee_client.patch(
+        "/users/me",
+        json={"password": ""}
+    )
+    assert response.status_code == 422
+    assert logged_employee.password_hash == "test"
+
+def test_employee_cannot_update_own_email_already_exists(employee_client, db_session):
+    logged_employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="employee"
+    )
+
+    other_user = User(
+        id=3,
+        email="existing@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="employee"
+    )
+
+    db_session.add_all([logged_employee, other_user])
+    db_session.commit()
+
+    response = employee_client.patch(
+        "/users/me",
+        json={"email": "existing@example.com"}
+    )
+
+    assert response.status_code == 409
+    assert logged_employee.email == "employee@example.com"
+
+def test_unauthenticated_user_cannot_update_own_profile(client):
+    client.app.dependency_overrides.pop(get_current_user, None)
+
+    response = client.patch(
+        "/users/me",
+        json={"email": "newemail@example.com"}
+    )
+
+    assert response.status_code == 401

@@ -89,3 +89,31 @@ def test_admin_cannot_use_existing_organization_name(
 
     organization = db_session.get(Organization, 1)
     assert organization.name == "Test Organization"
+
+def test_admin_cannot_update_organization_with_empty_name(client, data):
+    response = client.patch(
+        "/organizations/me",
+        json={"name": ""}
+    )
+
+    assert response.status_code == 422
+
+def test_admin_cannot_update_organization_with_whitespace_name(client, data):
+    response = client.patch(
+        "/organizations/me",
+        json={"name": "   "}
+    )
+
+    assert response.status_code == 422
+
+def test_admin_update_organization_strips_whitespace(client, data, db_session):
+    response = client.patch(
+        "/organizations/me",
+        json={"name": "  Studio Rossi  "}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Studio Rossi"
+
+    organization = db_session.get(Organization, 1)
+    assert organization.name == "Studio Rossi"

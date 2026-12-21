@@ -786,7 +786,7 @@ def test_update_customer_route(client):
 
     #Check against other organization
 
-    def test_cannot_read_customer_from_another_organization(client, db_session):
+def test_cannot_read_customer_from_another_organization(client, db_session):
         organization_2 = Organization(id=2, name="Other Organization")
         db_session.add(organization_2)
         db_session.commit()
@@ -806,7 +806,7 @@ def test_update_customer_route(client):
 
         assert response.status_code == 404
 
-    def test_cannot_update_customer_from_another_organization(client, db_session):
+def test_cannot_update_customer_from_another_organization(client, db_session):
         organization_2 = Organization(id=2, name="Other Organization")
         db_session.add(organization_2)
         db_session.commit()
@@ -839,7 +839,7 @@ def test_update_customer_route(client):
         db_session.refresh(customer)
         assert customer.email == "other@example.com"
 
-    def test_cannot_delete_customer_from_another_organization(client, db_session):
+def test_cannot_delete_customer_from_another_organization(client, db_session):
         organization_2 = Organization(id=2, name="Other Organization")
         db_session.add(organization_2)
         db_session.commit()
@@ -863,7 +863,7 @@ def test_update_customer_route(client):
         assert existing_customer is not None
         assert existing_customer.organization_id == 2
 
-    def test_employee_cannot_delete_customer(employee_client, db_session):
+def test_employee_cannot_delete_customer(employee_client, db_session):
         customer = Customer(
             customer_type="individual",
             email="customer@example.com",
