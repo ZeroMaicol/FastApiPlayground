@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -15,6 +15,7 @@ from app.src.users.services import (
     update_user_profile as update_user_profile_service
 )
 from app.core.dependencies import get_current_user, get_current_admin
+from app.core.config import settings
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -38,16 +39,40 @@ def create_employee(user_data: EmployeeCreate, db: Session = Depends(get_db), cu
             detail=str(exist_error)
         )
     
-@router.post("/login", response_model=TokenResponse)
-def login_user(user_data: UserLogin, db: Session = Depends(get_db)):
+@router.post("/login")
+def login_user(
+    user_data: UserLogin,
+    response: Response,
+    db: Session = Depends(get_db)
+):
     try:
-        return login_user_service(db, user_data)
+        token = login_user_service(db, user_data)
+        response.set_cookie(
+            key="access_token",
+            value=token.access_token,
+            httponly=True,
+            secure=False,
+            samesite="lax",
+            max_age=settings.JWT_EXPIRATION * 60,
+            path="/"
+        )
+        return {"message": "Login effettuato"}
     except InvalidCredentialsError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email o password non corrette",
-            headers={"WWW-Authenticate": "Bearer"}
+            detail="Email o password non corrette"
         )
+
+@router.post("/logout")
+def logout_user(response: Response):
+    response.delete_cookie(
+        key="access_token",
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        path="/"
+    )
+    return {"message": "Logout effettuato"}
 
 @router.get("/", response_model=list[UserResponse])
 def get_users(db: Session = Depends(get_db), current_user: User = Depends(get_current_admin)):

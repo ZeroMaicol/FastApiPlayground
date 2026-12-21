@@ -1,5 +1,5 @@
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import Depends, HTTPException, status, Request
+from fastapi.security import HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -9,14 +9,15 @@ from app.src.users.services import get_user
 
 oauth2_scheme = HTTPBearer()
 
-def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme) , db: Session = Depends(get_db)) -> User:
+def get_current_user(request: Request , db: Session = Depends(get_db)) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid authentication credentials",
-        headers={"WWW-Authenticate": "Bearer"},
+        detail="Invalid authentication credentials"
     )
     try:
-        token = credentials.credentials
+        token = request.cookies.get("access_token")
+        if not token:
+            raise credentials_exception
         payload = decode_access_token(token)
         user_id = int(payload["sub"])
         organization_id = int(payload["organization_id"])

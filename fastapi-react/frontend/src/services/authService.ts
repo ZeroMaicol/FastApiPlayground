@@ -5,11 +5,6 @@ type LoginCredentials = {
   password: string
 }
 
-type TokenResponse = {
-  access_token: string
-  token_type: string
-}
-
 type User = {
   id: number
   email: string
@@ -18,21 +13,18 @@ type User = {
 }
 
 export async function loginUser(credentials: LoginCredentials) {
-  const tokenResponse = await api.post<TokenResponse>(
-    '/users/login',
-    credentials
-  )
+  await api.post('/users/login', credentials)
 
-  const token = tokenResponse.data.access_token
+  const userResponse = await api.get<User>('/users/me')
 
-  const userResponse = await api.get<User>('/users/me', {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  })
+  return userResponse.data
+}
 
-  return {
-    token,
-    user: userResponse.data,
-  }
+export async function logoutUser() {
+  await api.post('/users/logout')
+}
+
+export async function getCurrentUser() {
+  const response = await api.get<User>('/users/me')
+  return response.data
 }

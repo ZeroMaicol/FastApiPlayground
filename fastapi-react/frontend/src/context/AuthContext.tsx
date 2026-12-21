@@ -1,4 +1,14 @@
-import { createContext, useContext, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
+import type { ReactNode } from 'react'
+import {
+  getCurrentUser,
+  logoutUser,
+} from '../services/authService'
 
 type User = {
   id: number
@@ -9,33 +19,55 @@ type User = {
 
 type AuthContextType = {
   user: User | null
-  token: string | null
   isAuthenticated: boolean
-  login: (token: string, user: User) => void
-  logout: () => void
+  loading: boolean
+  login: (user: User) => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [token, setToken] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  const login = (token: string, user: User) => {
-    setToken(token)
+  useEffect(() => {
+    async function checkSession() {
+      try {
+        const currentUser = await getCurrentUser()
+        setUser(currentUser)
+      } catch {
+        setUser(null)
+      } finally {
+        setLoading(false)
+      }
+    }
+    checkSession()
+  }, [])
+
+  const login = (user: User) => {
     setUser(user)
   }
 
-  const logout = () => {
-    setToken(null)
-    setUser(null)
+  const logout = async () => {
+    try {
+      await logoutUser()
+    } finally {
+      setUser(null)
+    }
   }
 
-  const isAuthenticated = token !== null && user !== null
+  const isAuthenticated = user !== null
 
   return (
     <AuthContext.Provider
-      value={{ user, token, isAuthenticated, login, logout }}
+      value={{
+        user,
+        isAuthenticated,
+        loading,
+        login,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

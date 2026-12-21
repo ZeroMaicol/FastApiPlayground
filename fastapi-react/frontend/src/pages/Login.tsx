@@ -5,7 +5,7 @@ import { loginUser } from '../services/authService'
 
 function Login() {
   const navigate = useNavigate()
-  const { login, isAuthenticated } = useAuth()
+  const { login, isAuthenticated, loading: authLoading } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -19,12 +19,9 @@ function Login() {
     setLoading(true)
 
     try {
-      const result = await loginUser({ email, password })
-
-      login(result.token, result.user)
-      if (isAuthenticated) {
-        navigate('/dashboard')
-      }
+      const user = await loginUser({ email, password })
+      login(user)
+      navigate('/dashboard')
     } catch {
       setError('Email o password non corrette')
     } finally {
@@ -32,6 +29,10 @@ function Login() {
     }
   }
   
+  if (authLoading) {
+    return <p>Caricamento...</p>
+  }
+
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />
   }
