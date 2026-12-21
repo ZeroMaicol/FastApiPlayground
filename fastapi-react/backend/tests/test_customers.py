@@ -29,10 +29,11 @@ from app.src.customers.services import (
     create_business_customer,
     update_customer,
     delete_customer,
-    get_customer_by_id
+    get_customer_by_id,
+    assign_customer
 )
 
-from app.src.customers.exceptions import CustomerAlreadyExistsError
+from app.src.customers.exceptions import CustomerAlreadyExistsError, AssignmentNotAllowedError, AssignedUserNotFoundError
 
 from app.src.users.models import User
 
@@ -880,3 +881,432 @@ def test_employee_cannot_delete_customer(employee_client, db_session):
 
         # Verifichiamo che il cliente non sia stato eliminato
         assert db_session.get(Customer, customer.id) is not None
+
+def test_admin_can_assign_customer_to_self(db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([admin, customer])
+    db_session.commit()
+    db_session.refresh(customer)
+
+    result = assign_customer(
+        db=db_session,
+        customer_id=customer.id,
+        organization_id=1,
+        user_id=admin.id,
+        current_user_id=admin.id
+    )
+
+    assert result is not None
+    assert result.assigned_user_id == admin.id
+    assert result.assigned_user.id == admin.id
+
+def test_admin_can_assign_customer_to_employee(db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([admin, employee, customer])
+    db_session.commit()
+    db_session.refresh(customer)
+
+    result = assign_customer(
+        db=db_session,
+        customer_id=customer.id,
+        organization_id=1,
+        user_id=employee.id,
+        current_user_id=admin.id
+    )
+
+    assert result is not None
+    assert result.assigned_user_id == employee.id
+    assert result.assigned_user.id == employee.id
+
+def test_admin_cannot_assign_customer_to_another_admin(db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+
+    another_admin = User(
+        id=2,
+        email="anotheradmin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([admin, another_admin, customer])
+    db_session.commit()
+
+    with pytest.raises(AssignmentNotAllowedError):
+        assign_customer(
+            db=db_session,
+            customer_id=customer.id,
+            organization_id=1,
+            user_id=another_admin.id,
+            current_user_id=admin.id
+        )
+    assert customer.assigned_user_id is None
+
+def test_employee_cannot_assign_customer(db_session):
+    employee = User(
+        id=1,
+        email="employee@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="employee"
+    )
+
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([employee, customer])
+    db_session.commit()
+
+    with pytest.raises(AssignmentNotAllowedError):
+        assign_customer(
+            db=db_session,
+            customer_id=customer.id,
+            organization_id=1,
+            user_id=employee.id,
+            current_user_id=employee.id
+        )
+    assert customer.assigned_user_id is None
+
+def test_admin_cannot_assign_customer_to_user_from_another_organization(db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+
+    other_organization = Organization(
+        id=2,
+        name="Another Organization"
+    )
+
+    other_employee = User(
+        id=2,
+        email="other@example.com",
+        password_hash="hashed",
+        organization_id=2,
+        role="employee"
+    )
+
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([admin, other_organization, other_employee, customer])
+    db_session.commit()
+
+    with pytest.raises(AssignedUserNotFoundError):
+        assign_customer(
+            db=db_session,
+            customer_id=customer.id,
+            organization_id=1,
+            user_id=other_employee.id,
+            current_user_id=admin.id
+        )
+    assert customer.assigned_user_id is None
+
+def test_admin_can_unassign_customer(db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1,
+        assigned_user_id=admin.id
+    )
+
+    db_session.add_all([admin, customer])
+    db_session.commit()
+
+    result = assign_customer(
+        db=db_session,
+        customer_id=customer.id,
+        organization_id=1,
+        user_id=None,
+        current_user_id=admin.id
+    )
+
+    assert result is not None
+    assert result.assigned_user_id is None
+    assert result.assigned_user is None
+
+def test_admin_can_assign_customer_to_self(client, db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([admin, customer])
+    db_session.commit()
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+    
+    db_session.add_all([customer, individual])
+    db_session.commit()
+
+    response = client.patch(
+        f"/customers/{customer.id}/assign",
+        json={"user_id": admin.id}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["assigned_user_id"] == admin.id
+
+def test_admin_can_assign_customer_to_employee(client, db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+    employee = User(
+        id=2,
+        email="employee@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="employee"
+    )
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([admin, employee, customer])
+    db_session.commit()
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+    
+    db_session.add_all([customer, individual])
+    db_session.commit()
+    
+
+    response = client.patch(
+        f"/customers/{customer.id}/assign",
+        json={"user_id": employee.id}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["assigned_user_id"] == employee.id
+
+def test_admin_can_unassign_customer(client, db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1,
+        assigned_user_id=admin.id
+    )
+
+    db_session.add_all([admin, customer])
+    db_session.commit()
+
+    individual = IndividualCustomer(
+        customer=customer,
+        first_name="Mario",
+        last_name="Rossi",
+        tax_code="RSSMRA80A01H501U"
+    )
+
+    db_session.add_all([customer, individual])
+    db_session.commit()
+
+    response = client.patch(
+        f"/customers/{customer.id}/assign",
+        json={"user_id": None}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["assigned_user_id"] is None
+
+def test_employee_cannot_assign_customer(client, db_session):
+    employee = User(
+        id=1,
+        email="employee@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="employee"
+    )
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([employee, customer])
+    db_session.commit()
+
+    response = client.patch(
+        f"/customers/{customer.id}/assign",
+        json={"user_id": employee.id}
+    )
+
+    assert response.status_code == 403
+
+def test_admin_cannot_assign_customer_to_another_admin(client, db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+    another_admin = User(
+        id=2,
+        email="anotheradmin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([admin, another_admin, customer])
+    db_session.commit()
+
+    response = client.patch(
+        f"/customers/{customer.id}/assign",
+        json={"user_id": another_admin.id}
+    )
+
+    assert response.status_code == 403
+
+def test_admin_cannot_assign_customer_to_user_from_another_organization(client, db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+    other_organization = Organization(
+        id=2,
+        name="Another Organization"
+    )
+    other_employee = User(
+        id=2,
+        email="other@example.com",
+        password_hash="hashed",
+        organization_id=2,
+        role="employee"
+    )
+    customer = Customer(
+        customer_type="individual",
+        email="customer@example.com",
+        organization_id=1
+    )
+
+    db_session.add_all([admin, other_organization, other_employee, customer])
+    db_session.commit()
+
+    response = client.patch(
+        f"/customers/{customer.id}/assign",
+        json={"user_id": other_employee.id}
+    )
+
+    assert response.status_code == 404
+
+def test_admin_cannot_assign_nonexistent_customer(client, db_session):
+    admin = User(
+        id=1,
+        email="admin@example.com",
+        password_hash="hashed",
+        organization_id=1,
+        role="admin"
+    )
+
+    db_session.add(admin)
+    db_session.commit()
+
+    response = client.patch(
+        "/customers/999/assign",
+        json={"user_id": admin.id}
+    )
+
+    assert response.status_code == 404

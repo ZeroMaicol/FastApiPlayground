@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.src.organizations.models import Organization
+    from app.src.customers.models import Customer
 
 class User(Base):
     __tablename__ = "users"
@@ -30,6 +31,10 @@ class User(Base):
         String(20),
         nullable=False,
         default="admin"
+    )
+
+    assigned_customers: Mapped[list["Customer"]] = relationship(
+        back_populates="assigned_user"
     )
 
     organization_id: Mapped[int] = mapped_column(

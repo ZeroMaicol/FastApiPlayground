@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.src.organizations.models import Organization
+    from app.src.users.models import User
 
 class Customer(Base):
     __tablename__ = "customers"
@@ -39,6 +40,15 @@ class Customer(Base):
     address: Mapped[str | None] = mapped_column(
         String(255),
         nullable=True
+    )
+
+    assigned_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    assigned_user: Mapped["User | None"] = relationship(
+        back_populates="assigned_customers"
     )
 
     organization: Mapped["Organization"] = relationship(

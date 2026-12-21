@@ -1,5 +1,12 @@
 from sqlalchemy.orm import Session, selectinload
-from app.src.customers.exceptions import CustomerAlreadyExistsError, CustomerTypeMismatchError
+from app.src.customers.exceptions import (
+    CustomerAlreadyExistsError, 
+    CustomerTypeMismatchError,
+    CustomerNotFoundError,
+    AssignedUserNotFoundError,
+    AssignmentNotAllowedError,
+    WrongAssignmentError
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select
 
@@ -15,6 +22,9 @@ from app.src.customers.schemas import (
     IndividualCustomerUpdate,
     BusinessCustomerUpdate
 )
+
+from app.src.users.services import get_user
+from app.src.users.models import User
 
 """inizia con _ perché sarà usata internamente al modulo"""
 def _check_existing_email(
@@ -216,6 +226,48 @@ def delete_customer(
         db.commit()
         return True
     except Exception:
+        db.rollback()
+        raise
+
+
+def assign_customer(
+        db: Session,
+        customer_id: int,
+        organization_id: int,
+        user_id: int | None,
+        current_user_id: int
+) -> Customer:
+    try:
+        current_user = db.scalars(select(User).where(User.id == current_user_id, User.organization_id == organization_id)).first()
+        if current_user is None or current_user.role != "admin":
+            raise AssignmentNotAllowedError("Non puoi eseguire questa operazione")
+        customer = get_customer_by_id(db, customer_id, organization_id)
+        if customer is None:
+            raise CustomerNotFoundError("Non c'è questo cliente")
+        if user_id is None:
+            customer.assigned_user = None
+        else:
+            assign_to = db.scalars(select(User).where(User.id == user_id, User.organization_id == organization_id)).first()
+            if assign_to is None:
+                raise AssignedUserNotFoundError("Non c'è questo utente a cui assegnare il cliente")
+            if assign_to.role not in ("admin", "employee"):
+                raise AssignmentNotAllowedError("Non puoi eseguire questa operazione")
+            if assign_to.role == "admin" and assign_to.id != current_user.id:
+                raise AssignmentNotAllowedError("Non puoi eseguire questa operazione")
+            customer.assigned_user = assign_to
+        db.commit()
+        db.refresh(customer)
+        return customer
+    except IntegrityError as error:
+        db.rollback()
+        raise WrongAssignmentError(
+            "Non posso fare questa assegnazione"
+        ) from error
+    except (
+        CustomerNotFoundError,
+        AssignedUserNotFoundError,
+        AssignmentNotAllowedError
+    ):
         db.rollback()
         raise
 

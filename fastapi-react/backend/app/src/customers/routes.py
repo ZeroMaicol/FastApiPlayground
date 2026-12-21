@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.src.customers.schemas import (
     IndividualCustomerResponse, IndividualCustomerCreate, IndividualCustomerUpdate,
-    BusinessCustomerResponse, BusinessCustomerCreate, BusinessCustomerUpdate
+    BusinessCustomerResponse, BusinessCustomerCreate, BusinessCustomerUpdate, CustomerAssign
 )
 from app.src.customers.services import (
     create_individual_customer as create_individual_customer_service,
@@ -12,14 +12,22 @@ from app.src.customers.services import (
     get_customers as get_customers_service,
     get_customer_by_id as get_customer_by_id_service,
     update_customer as update_customer_service,
-    delete_customer as delete_customer_service
+    delete_customer as delete_customer_service,
+    assign_customer as assign_customer_service
 )
 
 from app.src.customers.models import Customer
 from app.src.users.models import User
 from app.core.dependencies import get_current_admin, get_current_user
 
-from app.src.customers.exceptions import CustomerAlreadyExistsError, CustomerTypeMismatchError
+from app.src.customers.exceptions import (
+    CustomerAlreadyExistsError,
+    CustomerTypeMismatchError,
+    CustomerNotFoundError,
+    AssignedUserNotFoundError,
+    AssignmentNotAllowedError,
+    WrongAssignmentError
+)
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
@@ -33,7 +41,8 @@ def _customer_to_response(customer_data: Customer) -> IndividualCustomerResponse
             address=customer_data.address,
             first_name=customer_data.individual.first_name,
             last_name=customer_data.individual.last_name,
-            tax_code=customer_data.individual.tax_code
+            tax_code=customer_data.individual.tax_code,
+            assigned_user_id=customer_data.assigned_user_id
         )
     if customer_data.customer_type == "business":
         return BusinessCustomerResponse(
@@ -45,7 +54,8 @@ def _customer_to_response(customer_data: Customer) -> IndividualCustomerResponse
             business_name=customer_data.business.business_name,
             vat_number=customer_data.business.vat_number,
             pec=customer_data.business.pec,
-            sdi_code=customer_data.business.sdi_code
+            sdi_code=customer_data.business.sdi_code,
+            assigned_user_id=customer_data.assigned_user_id
         )
     raise ValueError("Tipologia di cliente non supportata")
 
@@ -115,6 +125,39 @@ def update_customer(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(type_error)
         )
+
+@router.patch("/{customer_id}/assign", response_model=IndividualCustomerResponse | BusinessCustomerResponse)
+def assign_customer(
+    customer_id: int,
+    assignment: CustomerAssign,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    try:
+        customer = assign_customer_service(db, customer_id, current_user.organization_id, assignment.user_id, current_user.id)
+        return _customer_to_response(customer)
+    except CustomerNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error)
+        )
+    except AssignmentNotAllowedError as error:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(error)
+        )
+    except AssignedUserNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error)
+        )
+    except WrongAssignmentError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(error)
+        )
+
+
 
 """DELETE"""
 
