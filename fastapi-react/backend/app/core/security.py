@@ -4,6 +4,9 @@ import jwt
 from datetime import datetime, timedelta, timezone
 from app.core.config import settings
 from jwt.exceptions import InvalidTokenError as JWTInvalidTokenError
+import secrets
+import hmac
+import hashlib
 
 class InvalidTokenError(Exception):
     pass
@@ -47,3 +50,25 @@ def decode_access_token(token: str) -> dict:
         return payload
     except JWTInvalidTokenError as exc:
         raise InvalidTokenError from exc
+
+def create_csrf_token() -> str:
+    token = secrets.token_urlsafe(32)
+    signature = hmac.new(
+        settings.CSRF_SECRET.encode(),
+        token.encode(),
+        hashlib.sha256
+    ).hexdigest()
+    return f"{token}.{signature}"
+
+
+def verify_csrf_token(token: str) -> bool:
+    try:
+        random_token, signature = token.rsplit(".", 1)
+        expected_signature = hmac.new(
+            settings.CSRF_SECRET.encode(),
+            random_token.encode(),
+            hashlib.sha256
+        ).hexdigest()
+        return hmac.compare_digest(signature, expected_signature)
+    except ValueError:
+        return False

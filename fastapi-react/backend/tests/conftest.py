@@ -20,6 +20,18 @@ from app.src.customers.models import (
     BusinessCustomer
 )
 
+class CsrfTestClient(TestClient):
+    def request(self, method, url, **kwargs):
+        unsafe_methods = {"POST", "PUT", "PATCH", "DELETE"}
+        if method.upper() in unsafe_methods:
+            headers = kwargs.get("headers") or {}
+            kwargs["headers"] = headers
+            if "X-CSRF-Token" not in headers:
+                response = super().get("/users/csrf")
+                csrf_token = response.cookies.get("csrf_token")
+                headers["X-CSRF-Token"] = csrf_token
+        return super().request(method, url, **kwargs)
+
 @pytest.fixture
 def db_session():
     engine = create_engine(
@@ -62,7 +74,7 @@ def client(db_session, data):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_current_user] = override_get_current_user
 
-    with TestClient(app) as test_client:
+    with CsrfTestClient(app) as test_client:
         yield test_client
 
     app.dependency_overrides.clear()
@@ -84,7 +96,7 @@ def employee_client(db_session, data):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_current_user] = override_get_current_user
 
-    with TestClient(app) as test_client:
+    with CsrfTestClient(app) as test_client:
         yield test_client
 
     app.dependency_overrides.clear()

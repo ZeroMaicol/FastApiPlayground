@@ -1,16 +1,15 @@
 import { ChakraProvider } from '@chakra-ui/react'
 import { defaultSystem } from '@chakra-ui/react'
-import Header from './components/Header'
-import Todos from './components/Todos'
-import UserCreate from './components/UserCreate'
+import { AuthProvider } from './context/AuthContext'
+import AppRouter from './routes/AppRouter'
 import './App.css'
 
 function App() {
   return (
     <ChakraProvider value={defaultSystem}>
-      <Header />
-      <Todos />
-      <UserCreate />
+      <AuthProvider>
+        <AppRouter />
+      </AuthProvider>
     </ChakraProvider>
   )
 }

@@ -1,6 +1,6 @@
 import pytest
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials
 
 from app.core.security import hash_password, verify_password, create_access_token
@@ -23,6 +23,19 @@ from app.core.config import settings
 
 
 ORGANIZATION_ID = 1
+
+def create_request_with_cookie(token: str) -> Request:
+    return Request({
+        "type": "http",
+        "headers": [
+            (b"cookie", f"access_token={token}".encode())
+        ]
+    })
+
+def get_csrf_headers(client):
+    response = client.get("/users/csrf")
+    csrf_token = response.cookies.get("csrf_token")
+    return {"X-CSRF-Token": csrf_token}
 
 #EMPLOYEES
 
@@ -497,20 +510,16 @@ def test_old_token_is_invalid_after_password_change(db_session):
         user.token_version
     )
 
-    credentials = HTTPAuthorizationCredentials(
-        scheme="Bearer",
-        credentials=old_token
-    )
-
     update_user_profile(
         db_session,
         user.id,
         UserProfileUpdate(password="NewPassword123!"),
         1
     )
+    request = create_request_with_cookie(old_token)
 
     with pytest.raises(HTTPException) as error:
-        get_current_user(credentials=credentials, db=db_session)
+        get_current_user(request=request, db=db_session)
 
     assert error.value.status_code == 401
 
@@ -541,13 +550,10 @@ def test_new_token_works_after_password_change(db_session):
         )
     )
 
-    credentials = HTTPAuthorizationCredentials(
-        scheme="Bearer",
-        credentials=token_response.access_token
-    )
+    request = create_request_with_cookie(token_response.access_token)
 
     authenticated_user = get_current_user(
-        credentials=credentials,
+        request=request,
         db=db_session
     )
 
@@ -646,13 +652,10 @@ def test_expired_token_is_rejected(db_session):
         algorithm=settings.JWT_ALGORITHM
     )
 
-    credentials = HTTPAuthorizationCredentials(
-        scheme="Bearer",
-        credentials=expired_token
-    )
+    request = create_request_with_cookie(expired_token)
 
     with pytest.raises(HTTPException) as error:
-        get_current_user(credentials=credentials, db=db_session)
+        get_current_user(request=request, db=db_session)
 
     assert error.value.status_code == 401
 
@@ -662,9 +665,9 @@ def test_login_with_nonexistent_email(client):
         json={
             "email": "missing@test.it",
             "password": "Password123!"
-        }
+        },
+        headers=get_csrf_headers(client)
     )
-
     assert response.status_code == 401
     assert response.json()["detail"] == "Email o password non corrette"
 
@@ -684,7 +687,8 @@ def test_login_with_wrong_password(client, db_session):
         json={
             "email": "login@test.it",
             "password": "WrongPassword123!"
-        }
+        },
+        headers=get_csrf_headers(client)
     )
 
     assert response.status_code == 401
@@ -705,12 +709,16 @@ def test_login_success(client, db_session):
         json={
             "email": "success@test.it",
             "password": "Password123!"
-        }
+        },
+        headers=get_csrf_headers(client)
     )
 
     assert response.status_code == 200
-    assert "access_token" in response.json()
-    assert response.json()["token_type"] == "bearer"
+    assert "access_token" in response.cookies
+    assert response.status_code == 200
+    assert response.json() == {"message": "Login effettuato"}
+    cookie = response.cookies.get("access_token")
+    assert cookie is not None
 
 def test_employee_cannot_get_users(employee_client):
     response = employee_client.get("/users/")
@@ -746,3 +754,70 @@ def test_register_rejects_short_password(client):
     )
 
     assert response.status_code == 422
+
+def test_login_without_csrf_token_is_rejected(anonymous_client):
+    response = anonymous_client.post(
+        "/users/login",
+        json={
+            "email": "test@test.it",
+            "password": "Password123!"
+        }
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Invalid CSRF token"
+
+def test_login_with_different_csrf_tokens_is_rejected(anonymous_client):
+    anonymous_client.cookies.set("csrf_token", "token-cookie")
+    response = anonymous_client.post(
+        "/users/login",
+        json={
+            "email": "test@test.it",
+            "password": "Password123!"
+        },
+        headers={"X-CSRF-Token": "token-header"}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Invalid CSRF token"
+
+def test_login_with_invalid_csrf_signature_is_rejected(anonymous_client):
+    invalid_token = "fake-token.invalid-signature"
+    anonymous_client.cookies.set("csrf_token", "token-cookie")
+    response = anonymous_client.post(
+        "/users/login",
+        json={
+            "email": "test@test.it",
+            "password": "Password123!"
+        },
+        headers={"X-CSRF-Token": invalid_token}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Invalid CSRF token"
+
+def test_login_with_valid_csrf_token(client):
+    csrf_response = client.get("/users/csrf")
+
+    csrf_token = csrf_response.cookies.get("csrf_token")
+
+    response = client.post(
+        "/users/login",
+        json={
+            "email": "missing@test.it",
+            "password": "Password123!"
+        },
+        headers={"X-CSRF-Token": csrf_token}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Email o password non corrette"
+
+def test_logout_deletes_auth_and_csrf_cookies(client):
+    client.get("/users/csrf")
+
+    response = client.post("/users/logout")
+
+    assert response.status_code == 200
+
+    assert response.cookies.get("access_token") is None
+    assert response.cookies.get("csrf_token") is None
