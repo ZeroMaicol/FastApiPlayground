@@ -100,7 +100,6 @@ def get_customer_by_id(customer_id: int, db: Session = Depends(get_db), current_
                 detail="Cliente non trovato"
         )
     return _customer_to_response(customer)
-    
 
 """UPDATE"""
 @router.put("/{customer_id}", response_model=IndividualCustomerResponse | BusinessCustomerResponse)

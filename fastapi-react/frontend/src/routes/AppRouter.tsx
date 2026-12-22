@@ -3,6 +3,7 @@ import Login from '../pages/Login'
 import Register from '../pages/Register'
 import Dashboard from '../pages/Dashboard'
 import ProtectedRoute from './ProtectedRoute'
+import Customers from '../pages/Customers'
 
 function AppRouter() {
   return (
@@ -14,6 +15,7 @@ function AppRouter() {
       {/* Rotte protette */}
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/customers" element={<Customers />} />
       </Route>
 
       {/* Rotta non trovata */}

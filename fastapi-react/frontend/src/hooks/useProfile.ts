@@ -20,7 +20,7 @@ export function useProfile({
   const [profileError, setProfileError] = useState('')
   const [profileSuccess, setProfileSuccess] = useState('')
   const [profileLoading, setProfileLoading] = useState(false)
-async function handleUpdateProfile(event: SubmitEvent<HTMLFormElement>) {
+  async function handleUpdateProfile(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     setProfileError('')
