@@ -6,6 +6,9 @@ import { updateMyOrganization, type Organization, type OrganizationUpdate } from
 import { getUsers, createEmployee, updateEmployee, deleteEmployee, updateMyProfile, type UserProfileUpdate } from '../services/userService'
 import type { User } from '../services/userService'
 import axios from 'axios'
+import OrganizationSection from '../components/dashboard/OrganizationSection'
+import ProfileSection from '../components/dashboard/ProfileSection'
+import UserSection from '../components/dashboard/UserSection'
 
 function Dashboard() {
   const navigate = useNavigate()
@@ -311,7 +314,6 @@ function Dashboard() {
   return (
     <div>
       <h1>Dashboard</h1>
-
       {user && (
         <div>
           <h2>Benvenuto, {user.email}</h2>
@@ -324,204 +326,57 @@ function Dashboard() {
         <p>Impossibile caricare i dati dell'organizzazione.</p>
       )}
       {organization && (
-        <div>
-          <h2>La tua organizzazione</h2>
-
-          <p>Nome: {organization.name}</p>
-          <p>ID: {organization.id}</p>
-
-          {user?.role === 'admin' && (
-            <form onSubmit={handleUpdateOrganization}>
-              <h3>Modifica organizzazione</h3>
-
-              <input
-                type="text"
-                value={organizationName}
-                onChange={(event) => setOrganizationName(event.target.value)}
-              />
-
-              <button type="submit" disabled={organizationUpdateLoading}>
-                {organizationUpdateLoading ? 'Salvataggio...' : 'Salva modifiche'}
-              </button>
-
-              {organizationUpdateError && <p>{organizationUpdateError}</p>}
-              {organizationUpdateSuccess && <p>{organizationUpdateSuccess}</p>}
-            </form>
-          )}
-        </div>
+        <OrganizationSection
+          organization={organization}
+          organizationName={organizationName}
+          setOrganizationName={setOrganizationName}
+          organizationUpdateError={organizationUpdateError}
+          organizationUpdateSuccess={organizationUpdateSuccess}
+          organizationUpdateLoading={organizationUpdateLoading}
+          onUpdateOrganization={handleUpdateOrganization}
+          isAdmin={user?.role === 'admin'}
+        />
       )}
-      <section>
-        <h2>Il mio profilo</h2>
-
-        <form onSubmit={handleUpdateProfile}>
-          <div>
-            <label htmlFor="profileEmail">Email</label>
-            <input
-              id="profileEmail"
-              type="email"
-              value={profileEmail}
-              onChange={(event) => setProfileEmail(event.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="profilePassword">Nuova password</label>
-            <input
-              id="profilePassword"
-              type="password"
-              value={profilePassword}
-              onChange={(event) => setProfilePassword(event.target.value)}
-              placeholder="Lascia vuoto per non modificarla"
-            />
-          </div>
-
-          {profileError && <p>{profileError}</p>}
-          {profileSuccess && <p>{profileSuccess}</p>}
-
-          <button type="submit" disabled={profileLoading}>
-            {profileLoading ? 'Salvataggio...' : 'Aggiorna profilo'}
-          </button>
-        </form>
-      </section>
-
+      <ProfileSection
+        profileEmail={profileEmail}
+        setProfileEmail={setProfileEmail}
+        profilePassword={profilePassword}
+        setProfilePassword={setProfilePassword}
+        profileError={profileError}
+        profileSuccess={profileSuccess}
+        profileLoading={profileLoading}
+        onUpdateProfile={handleUpdateProfile}
+      />
       {user?.role === 'admin' && (
-        <div>
-          <h2>Pannello amministratore</h2>
-          <p>Totale utenti: {users.length}</p>
-          <p>
-            Admin: {users.filter((item) => item.role === 'admin').length}
-          </p>
-
-          <p>
-            Employee: {users.filter((item) => item.role === 'employee').length}
-          </p>
-          {usersError && (<p>Impossibile caricare gli utenti.</p>)}
-          {usersLoading && <p>Caricamento utenti...</p>}
-          {usersLoaded && !usersError && users.length === 0 && (
-            <p>Non ci sono utenti da visualizzare.</p>
-          )}
-          <h2>Crea un dipendente</h2>
-          <form onSubmit={handleCreateEmployee}>
-            <div>
-              <label htmlFor="employee-email">Email</label>
-              <input
-                id="employee-email"
-                type="email"
-                required
-                value={employeeEmail}
-                onChange={(event) => setEmployeeEmail(event.target.value)}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="employee-password">Password</label>
-              <input
-                id="employee-password"
-                type="password"
-                required
-                value={employeePassword}
-                onChange={(event) => setEmployeePassword(event.target.value)}
-              />
-            </div>
-
-            {employeeError && <p>{employeeError}</p>}
-            {employeeSuccess && <p>{employeeSuccess}</p>}
-
-            <button type="submit" disabled={employeeLoading}>
-              {employeeLoading ? 'Creazione in corso...' : 'Crea dipendente'}
-            </button>
-          </form>
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Email</th>
-                <th>Ruolo</th>
-                <th>Azioni</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {users.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.id}</td>
-                  <td>{item.email}</td>
-                  <td>{item.role}</td>
-                  <td>
-                    {item.role === 'employee' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingUserId(item.id)
-                            setEditEmployeeEmail(item.email)
-                            setEditEmployeePassword('')
-                            setEditEmployeeError('')
-                            setEditEmployeeSuccess('')
-                          }}
-                        >
-                          Modifica
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteEmployee(item.id)}
-                          disabled={deleteEmployeeLoading === item.id}
-                        >
-                          {deleteEmployeeLoading === item.id ? 'Eliminazione...' : 'Elimina'}
-                        </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {deleteEmployeeError && <p>{deleteEmployeeError}</p>}
-          {editingUserId !== null && (
-            <div className="modal-overlay">
-            <div className="modal-content">
-              <h3>Modifica dipendente</h3>
-              <form onSubmit={handleUpdateEmployee}>
-                <div>
-                  <label htmlFor="edit-employee-email">Email</label>
-                  <input
-                    id="edit-employee-email"
-                    type="email"
-                    required
-                    value={editEmployeeEmail}
-                    onChange={(event) => setEditEmployeeEmail(event.target.value)}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="edit-employee-password">
-                    Nuova password
-                  </label>
-                  <input
-                    id="edit-employee-password"
-                    type="password"
-                    value={editEmployeePassword}
-                    onChange={(event) => setEditEmployeePassword(event.target.value)}
-                    placeholder="Lascia vuoto per non modificarla"
-                  />
-                </div>
-                {editEmployeeError && <p>{editEmployeeError}</p>}
-                {editEmployeeSuccess && <p>{editEmployeeSuccess}</p>}
-                <button type="submit" disabled={editEmployeeLoading}>
-                  {editEmployeeLoading ? 'Salvataggio...' : 'Salva modifiche'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditingUserId(null)}
-                  disabled={editEmployeeLoading}
-                >
-                  Annulla
-                </button>
-              </form>
-            </div>
-            </div>
-          )}
-        </div>
+        <UserSection
+          users={users}
+          usersError={usersError}
+          usersLoading={usersLoading}
+          usersLoaded={usersLoaded}
+          employeeEmail={employeeEmail}
+          setEmployeeEmail={setEmployeeEmail}
+          employeePassword={employeePassword}
+          setEmployeePassword={setEmployeePassword}
+          employeeError={employeeError}
+          employeeSuccess={employeeSuccess}
+          employeeLoading={employeeLoading}
+          onCreateEmployee={handleCreateEmployee}
+          editingUserId={editingUserId}
+          setEditingUserId={setEditingUserId}
+          editEmployeeEmail={editEmployeeEmail}
+          setEditEmployeeEmail={setEditEmployeeEmail}
+          editEmployeePassword={editEmployeePassword}
+          setEditEmployeePassword={setEditEmployeePassword}
+          editEmployeeError={editEmployeeError}
+          setEditEmployeeError={setEditEmployeeError}
+          editEmployeeSuccess={editEmployeeSuccess}
+          setEditEmployeeSuccess={setEditEmployeeSuccess}
+          editEmployeeLoading={editEmployeeLoading}
+          onUpdateEmployee={handleUpdateEmployee}
+          deleteEmployeeError={deleteEmployeeError}
+          deleteEmployeeLoading={deleteEmployeeLoading}
+          onDeleteEmployee={handleDeleteEmployee}
+        />
       )}
       {user?.role === 'employee' && (
         <div>
