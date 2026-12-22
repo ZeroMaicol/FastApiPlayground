@@ -9,7 +9,12 @@ class Settings(BaseSettings):
     JWT_SECRET: str
     JWT_ALGORITHM: str
     JWT_EXPIRATION: int = 30
+    FRONTEND_URL: str = "http://localhost:5173"
     ENVIRONMENT: str = "development"
+    CSRF_SECRET: str
+    @property
+    def COOKIE_SECURE(self) -> bool:
+        return self.ENVIRONMENT == "production"
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

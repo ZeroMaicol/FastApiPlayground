@@ -16,6 +16,7 @@ from app.src.users.services import (
 )
 from app.core.dependencies import get_current_user, get_current_admin
 from app.core.config import settings
+from app.core.security import create_csrf_token
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -51,7 +52,7 @@ def login_user(
             key="access_token",
             value=token.access_token,
             httponly=True,
-            secure=False,
+            secure=settings.COOKIE_SECURE,
             samesite="lax",
             max_age=settings.JWT_EXPIRATION * 60,
             path="/"
@@ -68,11 +69,32 @@ def logout_user(response: Response):
     response.delete_cookie(
         key="access_token",
         httponly=True,
-        secure=False,
+        secure=settings.COOKIE_SECURE,
+        samesite="lax",
+        path="/"
+    )
+    response.delete_cookie(
+        key="csrf_token",
+        httponly=False,
+        secure=settings.COOKIE_SECURE,
         samesite="lax",
         path="/"
     )
     return {"message": "Logout effettuato"}
+
+@router.get("/csrf")
+def get_csrf_token(response: Response):
+    csrf_token = create_csrf_token()
+    response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        secure=settings.COOKIE_SECURE,
+        samesite="lax",
+        max_age=settings.JWT_EXPIRATION * 60,
+        path="/"
+    )
+    return {"message": "CSRF token generated"}
 
 @router.get("/", response_model=list[UserResponse])
 def get_users(db: Session = Depends(get_db), current_user: User = Depends(get_current_admin)):
