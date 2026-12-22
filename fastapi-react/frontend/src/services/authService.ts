@@ -5,6 +5,12 @@ type LoginCredentials = {
   password: string
 }
 
+type RegisterData = {
+  email: string
+  password: string
+  organization_name: string
+}
+
 type User = {
   id: number
   email: string
@@ -18,6 +24,10 @@ export async function loginUser(credentials: LoginCredentials) {
   const userResponse = await api.get<User>('/users/me')
 
   return userResponse.data
+}
+
+export async function registerUser(data: RegisterData) {
+  await api.post('/users/register', data)
 }
 
 export async function logoutUser() {
