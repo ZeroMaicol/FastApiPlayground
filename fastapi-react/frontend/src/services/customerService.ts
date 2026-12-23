@@ -97,3 +97,14 @@ export async function updateBusinessCustomer(customerId: number, data: BusinessC
     const response = await api.put(`/customers/${customerId}`, data)
     return response.data
 }
+
+export async function assignCustomer(
+    customerId: number,
+    userId: number | null
+): Promise<Customer> {
+    const response = await api.patch<Customer>(
+        `/customers/${customerId}/assign`,
+        { user_id: userId }
+    )
+    return response.data
+}

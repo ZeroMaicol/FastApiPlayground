@@ -20,6 +20,7 @@ function Customers() {
         setCustomers,
         customersError,
         customersLoaded,
+        handleCustomerAssigned: assignCustomerInList,
     } = useCustomers()
     const individualCustomers = customers.filter(
         (customer) => customer.customer_type === 'individual'
@@ -44,6 +45,14 @@ function Customers() {
             )
         )
         setSelectedCustomer(updatedCustomer)
+    }
+    async function handleCustomerAssigned(
+        customerId: number,
+        userId: number | null
+    ) {
+        const updatedCustomer = await assignCustomerInList(customerId, userId)
+        setSelectedCustomer(updatedCustomer)
+        return updatedCustomer
     }
 
     return (
@@ -173,9 +182,10 @@ function Customers() {
 
                             <Dialog.Body>
                                 {selectedCustomer && (
-                                    <CustomerDetails 
+                                    <CustomerDetails
                                         customer={selectedCustomer}
                                         onCustomerUpdated={handleCustomerUpdated}
+                                        onCustomerAssigned={handleCustomerAssigned}
                                     />
                                 )}
                             </Dialog.Body>

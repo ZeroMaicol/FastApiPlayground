@@ -1,11 +1,28 @@
 import { useEffect, useState } from 'react'
-import { getCustomers } from '../services/customerService'
+import { getCustomers, assignCustomer } from '../services/customerService'
 import type { Customer } from '../services/customerService'
 
 export function useCustomers() {
     const [customers, setCustomers] = useState<Customer[]>([])
     const [customersError, setCustomersError] = useState(false)
     const [customersLoaded, setCustomersLoaded] = useState(false)
+
+    async function handleCustomerAssigned(
+        customerId: number,
+        userId: number | null
+    ) {
+        const updatedCustomer = await assignCustomer(customerId, userId)
+
+        setCustomers(prevCustomers =>
+            prevCustomers.map(customer =>
+                customer.id === updatedCustomer.id
+                    ? updatedCustomer
+                    : customer
+            )
+        )
+
+        return updatedCustomer
+    }
 
     useEffect(() => {
         async function loadCustomers() {
@@ -27,5 +44,6 @@ export function useCustomers() {
         setCustomers,
         customersError,
         customersLoaded,
+        handleCustomerAssigned
     }
 }

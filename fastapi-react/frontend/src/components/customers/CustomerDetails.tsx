@@ -10,17 +10,23 @@ import type {
     IndividualCustomerUpdate,
     BusinessCustomerUpdate,
 } from '../../services/customerService'
+import CustomerAssignment from './CustomerAssignment'
 import axios from 'axios'
 import { useAuth } from '../../context/AuthContext'
 
 type CustomerDetailsProps = {
     customer: Customer
     onCustomerUpdated: (customer: Customer) => void
+    onCustomerAssigned: (
+        customerId: number,
+        userId: number | null
+    ) => Promise<Customer>
 }
 
 export default function CustomerDetails({
     customer,
     onCustomerUpdated,
+    onCustomerAssigned
 }: CustomerDetailsProps) {
     const { user } = useAuth()
     const canEdit = user?.role === 'admin' || (user?.role === 'employee' && customer.assigned_user_id === user.id)
@@ -113,6 +119,12 @@ export default function CustomerDetails({
         <Stack gap={5}>
             {!isEditing ? (
                 <>
+                    {user?.role === 'admin' && (
+                        <CustomerAssignment
+                            customer={customer}
+                            onCustomerAssigned={onCustomerAssigned}
+                        />
+                    )}
                     <Box>
                         <Heading size="md" mb={3}>
                             Dati generali
