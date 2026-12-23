@@ -41,7 +41,6 @@ class IndividualCustomerResponse(CustomerResponse):
     last_name: str
     tax_code: str
     
-    
 class BusinessCustomerResponse(CustomerResponse):
     business_name: str
     vat_number: str
@@ -56,11 +55,13 @@ class CustomerBaseUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 class IndividualCustomerUpdate(CustomerBaseUpdate):
+    customer_type: Literal["individual"]
     first_name: str
     last_name: str
     tax_code: str
 
 class BusinessCustomerUpdate(CustomerBaseUpdate):
+    customer_type: Literal["business"]
     business_name: str
     vat_number: str
     pec: EmailStr | None

@@ -9,10 +9,12 @@ import {
 import IndividualCustomerForm from '../components/customers/IndividualCustomerForm'
 import BusinessCustomerForm from '../components/customers/BusinessCustomerForm'
 import type { Customer } from '../services/customerService'
+import CustomerDetails from '../components/customers/CustomerDetails'
 
 function Customers() {
     const [customerType, setCustomerType] = useState<'individual' | 'business'>('individual')
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+    const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
     const {
         customers,
         setCustomers,
@@ -32,6 +34,16 @@ function Customers() {
             ...prevCustomers,
             newCustomer,
         ])
+    }
+    function handleCustomerUpdated(updatedCustomer: Customer) {
+        setCustomers(prevCustomers =>
+            prevCustomers.map(customer =>
+                customer.id === updatedCustomer.id
+                    ? updatedCustomer
+                    : customer
+            )
+        )
+        setSelectedCustomer(updatedCustomer)
     }
 
     return (
@@ -83,8 +95,8 @@ function Customers() {
                                 )}
 
                                 {customerType === 'business' && (
-                                    <BusinessCustomerForm 
-                                        onCustomerCreated={handleCustomerCreated} 
+                                    <BusinessCustomerForm
+                                        onCustomerCreated={handleCustomerCreated}
                                     />
                                 )}
                             </Dialog.Body>
@@ -108,7 +120,11 @@ function Customers() {
                 ) : (
                     <ul>
                         {individualCustomers.map((customer) => (
-                            <li key={customer.id}>
+                            <li
+                                key={customer.id}
+                                onClick={() => setSelectedCustomer(customer)}
+                                style={{ cursor: 'pointer' }}
+                            >
                                 {customer.first_name} {customer.last_name}
                                 {' - '}
                                 {customer.email}
@@ -125,7 +141,11 @@ function Customers() {
                 ) : (
                     <ul>
                         {businessCustomers.map((customer) => (
-                            <li key={customer.id}>
+                            <li
+                                key={customer.id}
+                                onClick={() => setSelectedCustomer(customer)}
+                                style={{ cursor: 'pointer' }}
+                            >
                                 {customer.business_name}
                                 {' - '}
                                 {customer.vat_number}
@@ -136,6 +156,42 @@ function Customers() {
                     </ul>
                 )}
             </section>
+            <Dialog.Root
+                open={selectedCustomer !== null}
+                motionPreset="none"
+                onOpenChange={(e) => {
+                    if (!e.open) setSelectedCustomer(null)
+                }}
+            >
+                <Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                        <Dialog.Content>
+                            <Dialog.Header>
+                                <Dialog.Title>Dettagli cliente</Dialog.Title>
+                            </Dialog.Header>
+
+                            <Dialog.Body>
+                                {selectedCustomer && (
+                                    <CustomerDetails 
+                                        customer={selectedCustomer}
+                                        onCustomerUpdated={handleCustomerUpdated}
+                                    />
+                                )}
+                            </Dialog.Body>
+
+                            <Dialog.Footer>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setSelectedCustomer(null)}
+                                >
+                                    Chiudi
+                                </Button>
+                            </Dialog.Footer>
+                        </Dialog.Content>
+                    </Dialog.Positioner>
+                </Portal>
+            </Dialog.Root>
         </div>
     )
 }

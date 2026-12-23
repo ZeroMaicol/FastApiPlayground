@@ -1,6 +1,8 @@
 from fastapi import APIRouter, status, HTTPException, Depends
 from app.core.database import get_db
 from sqlalchemy.orm import Session
+from typing import Annotated
+from pydantic import Field
 
 from app.src.customers.schemas import (
     IndividualCustomerResponse, IndividualCustomerCreate, IndividualCustomerUpdate,
@@ -105,7 +107,10 @@ def get_customer_by_id(customer_id: int, db: Session = Depends(get_db), current_
 @router.put("/{customer_id}", response_model=IndividualCustomerResponse | BusinessCustomerResponse)
 def update_customer(
     customer_id: int, 
-    customer_data: IndividualCustomerUpdate | BusinessCustomerUpdate, 
+    customer_data: Annotated[
+        IndividualCustomerUpdate | BusinessCustomerUpdate,
+        Field(discriminator="customer_type")
+    ],
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):

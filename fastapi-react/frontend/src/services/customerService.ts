@@ -66,3 +66,34 @@ export async function createBusinessCustomer(data: BusinessCustomerCreate) {
     const response = await api.post('/customers/business', data)
     return response.data
 }
+
+export type IndividualCustomerUpdate = {
+    customer_type: 'individual'
+    first_name: string
+    last_name: string
+    tax_code: string
+    email: string
+    phone: string | null
+    address: string | null
+}
+
+export async function updateIndividualCustomer(customerId: number, data: IndividualCustomerCreate) {
+    const response = await api.put(`/customers/${customerId}`, data)
+    return response.data
+}
+
+export type BusinessCustomerUpdate = {
+    customer_type: 'business'
+    business_name: string
+    vat_number: string
+    pec: string | null
+    sdi_code: string | null
+    email: string
+    phone: string | null
+    address: string | null
+}
+
+export async function updateBusinessCustomer(customerId: number, data: BusinessCustomerCreate) {
+    const response = await api.put(`/customers/${customerId}`, data)
+    return response.data
+}

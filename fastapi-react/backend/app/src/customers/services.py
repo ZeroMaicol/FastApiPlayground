@@ -149,8 +149,6 @@ def get_customers(
     query = select(Customer).where(
         Customer.organization_id == organization_id
     )
-    if user_role == "employee":
-        query = query.where(Customer.assigned_user_id == user_id)
     return db.scalars(
         query.options(
             selectinload(Customer.individual),
