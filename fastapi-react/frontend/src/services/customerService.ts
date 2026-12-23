@@ -37,3 +37,32 @@ export async function getCustomers() {
   const response = await api.get<Customer[]>('/customers/')
   return response.data
 }
+
+export type IndividualCustomerCreate = {
+    first_name: string
+    last_name: string
+    tax_code: string
+    email: string
+    phone: string | null
+    address: string | null
+}
+
+export async function createIndividualCustomer(data: IndividualCustomerCreate) {
+    const response = await api.post('/customers/individual', data)
+    return response.data
+}
+
+export type BusinessCustomerCreate = {
+    email: string
+    phone: string | null
+    address: string | null
+    business_name: string
+    vat_number: string
+    pec: string | null
+    sdi_code: string | null
+}
+
+export async function createBusinessCustomer(data: BusinessCustomerCreate) {
+    const response = await api.post('/customers/business', data)
+    return response.data
+}

@@ -24,6 +24,7 @@ export function useCustomers() {
 
     return {
         customers,
+        setCustomers,
         customersError,
         customersLoaded,
     }
