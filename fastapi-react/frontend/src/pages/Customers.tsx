@@ -4,17 +4,30 @@ import {
     Dialog,
     Portal,
     Button,
-    RadioGroup
+    RadioGroup,
+    Card,
+    SimpleGrid,
+    Stack,
+    Text,
+    Badge,
+    Box,
+    Heading,
+    HStack,
+    SegmentGroup,
+    Input
 } from '@chakra-ui/react'
 import IndividualCustomerForm from '../components/customers/IndividualCustomerForm'
 import BusinessCustomerForm from '../components/customers/BusinessCustomerForm'
 import type { Customer } from '../services/customerService'
 import CustomerDetails from '../components/customers/CustomerDetails'
+import { useAuth } from '../context/AuthContext'
 
 function Customers() {
+    const { user } = useAuth()
     const [customerType, setCustomerType] = useState<'individual' | 'business'>('individual')
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
+    const [customerFilter, setCustomerFilter] = useState<'all' | 'mine' | 'unassigned'>('all')
     const {
         customers,
         setCustomers,
@@ -22,11 +35,38 @@ function Customers() {
         customersLoaded,
         handleCustomerAssigned: assignCustomerInList,
     } = useCustomers()
-    const individualCustomers = customers.filter(
+    const [searchTerm, setSearchTerm] = useState('')
+
+    const filteredCustomers = customers.filter((customer) => {
+        const matchesFilter =
+            customerFilter === 'all' ||
+            (customerFilter === 'mine' && customer.assigned_user_id === user?.id) ||
+            (customerFilter === 'unassigned' && customer.assigned_user_id === null)
+
+        const search = searchTerm.toLowerCase().trim()
+
+        const matchesSearch =
+            customer.customer_type === 'individual'
+                ? (
+                    customer.first_name.toLowerCase().includes(search) ||
+                    customer.last_name.toLowerCase().includes(search) ||
+                    customer.email.toLowerCase().includes(search) ||
+                    customer.tax_code.toLowerCase().includes(search)
+                )
+                : (
+                    customer.business_name.toLowerCase().includes(search) ||
+                    customer.email.toLowerCase().includes(search) ||
+                    customer.vat_number.toLowerCase().includes(search)
+                )
+
+        return matchesFilter && matchesSearch
+    })
+
+    const filteredIndividualCustomers = filteredCustomers.filter(
         (customer) => customer.customer_type === 'individual'
     )
 
-    const businessCustomers = customers.filter(
+    const filteredBusinessCustomers = filteredCustomers.filter(
         (customer) => customer.customer_type === 'business'
     )
 
@@ -56,21 +96,67 @@ function Customers() {
     }
 
     return (
-        <div>
-            <h1>Clienti</h1>
+        <Stack gap={6}>
+            <Box mb={6}>
+                <HStack justify="space-between" align="center">
+                    <Box>
+                        <Heading size="2xl">
+                            Clienti
+                        </Heading>
+                        <Text color="gray.400" mt={1}>
+                            Gestisci le persone fisiche e le aziende della tua organizzazione.
+                        </Text>
+                    </Box>
+
+                    <Button onClick={() => setIsCreateModalOpen(true)}>
+                        Nuovo cliente
+                    </Button>
+                </HStack>
+            </Box>
             {!customersLoaded && <p>Caricamento clienti...</p>}
             {customersError && (
                 <p>Impossibile caricare i clienti.</p>
             )}
+            <SegmentGroup.Root
+                value={customerFilter}
+                onValueChange={(details) =>
+                    setCustomerFilter(details.value as 'all' | 'mine' | 'unassigned')
+                }
+            >
+                <SegmentGroup.Items
+                    items={[
+                        { label: 'Tutti', value: 'all' },
+                        { label: 'Assegnati a me', value: 'mine' },
+                        ...(user?.role === 'admin'
+                            ? [{ label: 'Non assegnati', value: 'unassigned' }]
+                            : []),
+                    ]}
+                />
+            </SegmentGroup.Root>
+            <Box mb={4}>
+                <HStack maxW="450px">
+                    <Input
+                        placeholder="Cerca cliente..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+
+                    {searchTerm && (
+                        <Button
+                            variant="ghost"
+                            onClick={() => setSearchTerm('')}
+                        >
+                            Cancella
+                        </Button>
+                    )}
+                </HStack>
+            </Box>
             <Dialog.Root
                 open={isCreateModalOpen}
                 onOpenChange={(e) => {
                     if (!e.open) setIsCreateModalOpen(false)
                 }}
             >
-                <Button onClick={() => setIsCreateModalOpen(true)}>
-                    Nuovo cliente
-                </Button>
                 <Portal>
                     <Dialog.Backdrop />
                     <Dialog.Positioner>
@@ -122,49 +208,147 @@ function Customers() {
                     </Dialog.Positioner>
                 </Portal>
             </Dialog.Root>
-            <section>
-                <h2>Persone fisiche</h2>
-                {individualCustomers.length === 0 ? (
-                    <p>Nessuna persona fisica registrata.</p>
+            <Box mb={8}>
+                <Heading size="lg" mb={4}>
+                    Persone fisiche
+                    <Badge ml={3} colorPalette="blue" variant="subtle">
+                        {filteredIndividualCustomers.length}
+                    </Badge>
+                </Heading>
+                {filteredIndividualCustomers.length === 0 ? (
+                    <Text color="fg.muted">
+                        {searchTerm
+                            ? 'Nessuna persona fisica trovata.'
+                            : 'Nessuna persona fisica registrata.'}
+                    </Text>
                 ) : (
-                    <ul>
-                        {individualCustomers.map((customer) => (
-                            <li
+                    <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={4}>
+                        {filteredIndividualCustomers.map((customer) => (
+                            <Card.Root
                                 key={customer.id}
+                                cursor="pointer"
+                                variant="outline"
+                                borderRadius="lg"
+                                bg="#252525"
+                                color="#f5f5f5"
+                                borderColor="#444"
                                 onClick={() => setSelectedCustomer(customer)}
-                                style={{ cursor: 'pointer' }}
+                                _hover={{
+                                    borderColor: 'blue.400',
+                                    shadow: 'sm',
+                                    transform: 'translateY(-2px)',
+                                }}
+                                transition="all 0.2s"
                             >
-                                {customer.first_name} {customer.last_name}
-                                {' - '}
-                                {customer.email}
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
+                                <Card.Body padding={3}>
+                                    <Stack gap={2}>
+                                        <Text fontWeight="bold" fontSize="md">
+                                            {customer.first_name} {customer.last_name}
+                                        </Text>
 
-            <section>
-                <h2>Aziende</h2>
-                {businessCustomers.length === 0 ? (
-                    <p>Nessuna azienda registrata.</p>
-                ) : (
-                    <ul>
-                        {businessCustomers.map((customer) => (
-                            <li
-                                key={customer.id}
-                                onClick={() => setSelectedCustomer(customer)}
-                                style={{ cursor: 'pointer' }}
-                            >
-                                {customer.business_name}
-                                {' - '}
-                                {customer.vat_number}
-                                {' - '}
-                                {customer.email}
-                            </li>
+                                        <Text fontSize="sm" color="gray.400">
+                                            {customer.email}
+                                        </Text>
+
+                                        {user?.role === 'admin' ? (
+                                            <Badge
+                                                colorPalette={customer.assigned_user ? 'green' : 'gray'}
+                                                variant="subtle"
+                                                width="fit-content"
+                                            >
+                                                {customer.assigned_user?.email ?? 'Non assegnato'}
+                                            </Badge>
+                                        ) : (
+                                            <Badge
+                                                colorPalette={customer.assigned_user_id === user?.id ? 'green' : 'gray'}
+                                                variant="subtle"
+                                                width="fit-content"
+                                            >
+                                                {customer.assigned_user_id === user?.id
+                                                    ? 'Assegnato a me'
+                                                    : 'Non assegnato a me'}
+                                            </Badge>
+                                        )}
+                                    </Stack>
+                                </Card.Body>
+                            </Card.Root>
                         ))}
-                    </ul>
+                    </SimpleGrid>
                 )}
-            </section>
+            </Box>
+
+            <Box mb={8}>
+                <Heading size="lg" mb={4}>
+                    Aziende
+                    <Badge ml={3} colorPalette="purple" variant="subtle">
+                        {filteredBusinessCustomers.length}
+                    </Badge>
+                </Heading>
+                {filteredBusinessCustomers.length === 0 ? (
+                    <Text color="fg.muted">
+                        {searchTerm
+                            ? 'Nessuna azienda trovata.'
+                            : 'Nessuna azienda registrata.'}
+                    </Text>
+                ) : (
+                    <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={4}>
+                        {filteredBusinessCustomers.map((customer) => (
+                            <Card.Root
+                                key={customer.id}
+                                cursor="pointer"
+                                variant="outline"
+                                bg="#252525"
+                                color="#f5f5f5"
+                                borderColor="#444"
+                                borderRadius="lg"
+                                onClick={() => setSelectedCustomer(customer)}
+                                _hover={{
+                                    borderColor: 'blue.400',
+                                    shadow: 'sm',
+                                    transform: 'translateY(-2px)',
+                                }}
+                                transition="all 0.2s"
+                            >
+                                <Card.Body padding={3}>
+                                    <Stack gap={2}>
+                                        <Text fontWeight="bold" fontSize="md">
+                                            {customer.business_name}
+                                        </Text>
+
+                                        <Text fontSize="sm" color="gray.400">
+                                            P. IVA: {customer.vat_number}
+                                        </Text>
+
+                                        <Text fontSize="sm" color="gray.400">
+                                            {customer.email}
+                                        </Text>
+
+                                        {user?.role === 'admin' ? (
+                                            <Badge
+                                                colorPalette={customer.assigned_user ? 'green' : 'gray'}
+                                                variant="subtle"
+                                                width="fit-content"
+                                            >
+                                                {customer.assigned_user?.email ?? 'Non assegnato'}
+                                            </Badge>
+                                        ) : (
+                                            <Badge
+                                                colorPalette={customer.assigned_user_id === user?.id ? 'green' : 'gray'}
+                                                variant="subtle"
+                                                width="fit-content"
+                                            >
+                                                {customer.assigned_user_id === user?.id
+                                                    ? 'Assegnato a me'
+                                                    : 'Non assegnato a me'}
+                                            </Badge>
+                                        )}
+                                    </Stack>
+                                </Card.Body>
+                            </Card.Root>
+                        ))}
+                    </SimpleGrid>
+                )}
+            </Box>
             <Dialog.Root
                 open={selectedCustomer !== null}
                 motionPreset="none"
@@ -202,7 +386,7 @@ function Customers() {
                     </Dialog.Positioner>
                 </Portal>
             </Dialog.Root>
-        </div>
+        </Stack>
     )
 }
 
