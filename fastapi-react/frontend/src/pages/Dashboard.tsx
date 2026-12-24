@@ -14,6 +14,8 @@ function Dashboard() {
   const {
     users,
     setUsers,
+    customers,
+    setCustomers,
     usersError,
     usersLoaded,
     employeeEmail,
@@ -122,6 +124,8 @@ function Dashboard() {
       {user?.role === 'admin' && (
         <UserSection
           users={users}
+          customers={customers}
+          setCustomers={setCustomers}
           usersError={usersError}
           usersLoading={usersLoading}
           usersLoaded={usersLoaded}

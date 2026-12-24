@@ -1,8 +1,16 @@
 import type { SubmitEvent } from 'react'
 import type { User } from '../../services/userService'
+import type { Customer } from '../../services/customerService'
+import { useState } from 'react'
+import { Dialog, Portal, Button, Text, Stack, Box, Badge, SimpleGrid, Input, Table } from '@chakra-ui/react'
+import CustomerDetails from '../customers/CustomerDetails'
+import { assignCustomer } from '../../services/customerService'
+
 
 type UserSectionProps = {
   users: User[]
+  customers: Customer[]
+  setCustomers: React.Dispatch<React.SetStateAction<Customer[]>>
   usersError: boolean
   usersLoading: boolean
   usersLoaded: boolean
@@ -35,6 +43,8 @@ type UserSectionProps = {
 }
 export default function UserSection({
   users,
+  customers,
+  setCustomers,
   usersError,
   usersLoading,
   usersLoaded,
@@ -62,70 +72,196 @@ export default function UserSection({
   deleteEmployeeLoading,
   onDeleteEmployee,
 }: UserSectionProps) {
-    return (
-        <div>
-          <h2>Pannello amministratore</h2>
-          <p>Totale utenti: {users.length}</p>
-          <p>
-            Admin: {users.filter((item) => item.role === 'admin').length}
-          </p>
+  const [selectedEmployee, setSelectedEmployee] = useState<User | null>(null)
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
+  const employeeCustomers = (userId: number) =>
+    customers.filter(customer => customer.assigned_user_id === userId).length
+  const selectedEmployeeCustomers = customers.filter(
+    customer => customer.assigned_user_id === selectedEmployee?.id
+  )
+  function handleCustomerUpdated(updatedCustomer: Customer) {
+    setCustomers((prevCustomers) =>
+      prevCustomers.map((customer) =>
+        customer.id === updatedCustomer.id
+          ? updatedCustomer
+          : customer
+      )
+    )
+    setSelectedCustomer(updatedCustomer)
+  }
+  async function handleCustomerAssigned(
+    customerId: number,
+    userId: number | null
+  ) {
+    const updatedCustomer = await assignCustomer(customerId, userId)
 
-          <p>
-            Employee: {users.filter((item) => item.role === 'employee').length}
-          </p>
-          {usersError && (<p>Impossibile caricare gli utenti.</p>)}
-          {usersLoading && <p>Caricamento utenti...</p>}
-          {usersLoaded && !usersError && users.length === 0 && (
-            <p>Non ci sono utenti da visualizzare.</p>
-          )}
-          <h2>Crea un dipendente</h2>
+    setCustomers((prevCustomers) =>
+      prevCustomers.map((customer) =>
+        customer.id === updatedCustomer.id
+          ? updatedCustomer
+          : customer
+      )
+    )
+
+    setSelectedCustomer(updatedCustomer)
+    return updatedCustomer
+  }
+  return (
+    <div>
+      <Stack gap={6}>
+        <Box>
+          <Text fontSize="2xl" fontWeight="bold">
+            Gestione dipendenti
+          </Text>
+          <Text color="fg.muted" fontSize="sm">
+            Gestisci gli utenti e le assegnazioni dei clienti.
+          </Text>
+        </Box>
+        {usersError && (<p>Impossibile caricare gli utenti.</p>)}
+        {usersLoading && <p>Caricamento utenti...</p>}
+        {usersLoaded && !usersError && users.length === 0 && (
+          <p>Non ci sono utenti da visualizzare.</p>
+        )}
+        <SimpleGrid columns={{ base: 1, sm: 3 }} gap={4}>
+          <Box p={4} borderWidth="1px" borderRadius="lg">
+            <Text color="fg.muted" fontSize="sm">
+              Utenti totali
+            </Text>
+            <Text fontSize="2xl" fontWeight="bold">
+              {users.length}
+            </Text>
+          </Box>
+
+          <Box p={4} borderWidth="1px" borderRadius="lg">
+            <Text color="fg.muted" fontSize="sm">
+              Admin
+            </Text>
+            <Text fontSize="2xl" fontWeight="bold">
+              {users.filter((item) => item.role === 'admin').length}
+            </Text>
+          </Box>
+
+          <Box p={4} borderWidth="1px" borderRadius="lg">
+            <Text color="fg.muted" fontSize="sm">
+              Dipendenti
+            </Text>
+            <Text fontSize="2xl" fontWeight="bold">
+              {users.filter((item) => item.role === 'employee').length}
+            </Text>
+          </Box>
+        </SimpleGrid>
+      </Stack >
+      <Box p={5} borderWidth="1px" borderRadius="lg">
+        <Stack gap={4}>
+          <Box>
+            <Text fontSize="lg" fontWeight="semibold">
+              Nuovo dipendente
+            </Text>
+            <Text color="fg.muted" fontSize="sm">
+              Inserisci le credenziali per creare un nuovo account.
+            </Text>
+          </Box>
+
           <form onSubmit={onCreateEmployee}>
-            <div>
-              <label htmlFor="employee-email">Email</label>
-              <input
-                id="employee-email"
-                type="email"
-                required
-                value={employeeEmail}
-                onChange={(event) => setEmployeeEmail(event.target.value)}
-              />
-            </div>
+            <Stack gap={3}>
+              <Box>
+                <Text mb={1} fontSize="sm" fontWeight="medium">
+                  Email
+                </Text>
+                <Input
+                  type="email"
+                  required
+                  value={employeeEmail}
+                  onChange={(event) => setEmployeeEmail(event.target.value)}
+                  placeholder="nome@azienda.it"
+                />
+              </Box>
 
-            <div>
-              <label htmlFor="employee-password">Password</label>
-              <input
-                id="employee-password"
-                type="password"
-                required
-                value={employeePassword}
-                onChange={(event) => setEmployeePassword(event.target.value)}
-              />
-            </div>
+              <Box>
+                <Text mb={1} fontSize="sm" fontWeight="medium">
+                  Password
+                </Text>
+                <Input
+                  type="password"
+                  required
+                  value={employeePassword}
+                  onChange={(event) => setEmployeePassword(event.target.value)}
+                  placeholder="Inserisci una password"
+                />
+              </Box>
 
-            {employeeError && <p>{employeeError}</p>}
-            {employeeSuccess && <p>{employeeSuccess}</p>}
+              {employeeError && (
+                <Text color="red.500" fontSize="sm">
+                  {employeeError}
+                </Text>
+              )}
 
-            <button type="submit" disabled={employeeLoading}>
-              {employeeLoading ? 'Creazione in corso...' : 'Crea dipendente'}
-            </button>
+              {employeeSuccess && (
+                <Text color="green.500" fontSize="sm">
+                  {employeeSuccess}
+                </Text>
+              )}
+
+              <Box>
+                <Button
+                  type="submit"
+                  colorPalette="blue"
+                  disabled={employeeLoading}
+                >
+                  {employeeLoading ? 'Creazione in corso...' : 'Crea dipendente'}
+                </Button>
+              </Box>
+            </Stack>
           </form>
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Email</th>
-                <th>Ruolo</th>
-                <th>Azioni</th>
-              </tr>
-            </thead>
+        </Stack>
+      </Box>
 
-            <tbody>
+      <Box p={5} borderWidth="1px" borderRadius="lg">
+        <Stack gap={4}>
+          <Box>
+            <Text fontSize="lg" fontWeight="semibold">
+              Dipendenti registrati
+            </Text>
+            <Text color="fg.muted" fontSize="sm">
+              Gestisci gli account e visualizza i clienti assegnati.
+            </Text>
+          </Box>
+          <Table.Root
+            size="sm"
+            variant="outline"
+            colorPalette="blue"
+          >
+            <Table.Header>
+              <Table.Row>
+                <Table.ColumnHeader>ID</Table.ColumnHeader>
+                <Table.ColumnHeader>Email</Table.ColumnHeader>
+                <Table.ColumnHeader>Ruolo</Table.ColumnHeader>
+                <Table.ColumnHeader>Clienti assegnati</Table.ColumnHeader>
+                <Table.ColumnHeader>Azioni</Table.ColumnHeader>
+              </Table.Row>
+            </Table.Header>
+
+            <Table.Body>
               {users.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.id}</td>
-                  <td>{item.email}</td>
-                  <td>{item.role}</td>
-                  <td>
+                <Table.Row
+                  key={item.id}
+                  bg="#2D3748"
+                  color="white"
+                >
+                  <Table.Cell>{item.id}</Table.Cell>
+                  <Table.Cell>{item.email}</Table.Cell>
+                  <Table.Cell>{item.role}</Table.Cell>
+                  <Table.Cell>{item.role === 'employee' ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmployee(item)}
+                    >
+                      {employeeCustomers(item.id)}
+                    </button>
+                  ) : (
+                    '-'
+                  )}</Table.Cell>
+                  <Table.Cell>
                     {item.role === 'employee' && (
                       <>
                         <button
@@ -149,55 +285,160 @@ export default function UserSection({
                         </button>
                       </>
                     )}
-                  </td>
-                </tr>
+                  </Table.Cell>
+                </Table.Row>
               ))}
-            </tbody>
-          </table>
-          {deleteEmployeeError && <p>{deleteEmployeeError}</p>}
-          {editingUserId !== null && (
-            <div className="modal-overlay">
-            <div className="modal-content">
-              <h3>Modifica dipendente</h3>
-              <form onSubmit={onUpdateEmployee}>
-                <div>
-                  <label htmlFor="edit-employee-email">Email</label>
-                  <input
-                    id="edit-employee-email"
-                    type="email"
-                    required
-                    value={editEmployeeEmail}
-                    onChange={(event) => setEditEmployeeEmail(event.target.value)}
+            </Table.Body>
+          </Table.Root>
+        </Stack>
+      </Box>
+      <Dialog.Root
+        open={selectedCustomer !== null}
+        onOpenChange={(e) => {
+          if (!e.open) setSelectedCustomer(null)
+        }}
+      >
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content>
+              <Dialog.Header>
+                <Dialog.Title>Dettagli cliente</Dialog.Title>
+              </Dialog.Header>
+
+              <Dialog.Body>
+                {selectedCustomer && (
+                  <CustomerDetails
+                    customer={selectedCustomer}
+                    onCustomerUpdated={handleCustomerUpdated}
+                    onCustomerAssigned={handleCustomerAssigned}
                   />
-                </div>
-                <div>
-                  <label htmlFor="edit-employee-password">
-                    Nuova password
-                  </label>
-                  <input
-                    id="edit-employee-password"
-                    type="password"
-                    value={editEmployeePassword}
-                    onChange={(event) => setEditEmployeePassword(event.target.value)}
-                    placeholder="Lascia vuoto per non modificarla"
-                  />
-                </div>
-                {editEmployeeError && <p>{editEmployeeError}</p>}
-                {editEmployeeSuccess && <p>{editEmployeeSuccess}</p>}
-                <button type="submit" disabled={editEmployeeLoading}>
-                  {editEmployeeLoading ? 'Salvataggio...' : 'Salva modifiche'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditingUserId(null)}
-                  disabled={editEmployeeLoading}
+                )}
+              </Dialog.Body>
+
+              <Dialog.Footer>
+                <Button
+                  variant="outline"
+                  onClick={() => setSelectedCustomer(null)}
                 >
-                  Annulla
-                </button>
-              </form>
-            </div>
-            </div>
-          )}
+                  Chiudi
+                </Button>
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
+      {selectedEmployee && (
+        <Dialog.Root
+          open={selectedEmployee !== null && selectedCustomer === null}
+          onOpenChange={(e) => {
+            if (!e.open && selectedCustomer === null) {
+              setSelectedEmployee(null)
+            }
+          }}
+        >
+          <Portal>
+            <Dialog.Backdrop />
+            <Dialog.Positioner>
+              <Dialog.Content>
+                <Dialog.Header>
+                  <Dialog.Title>
+                    Clienti assegnati a {selectedEmployee?.email}
+                  </Dialog.Title>
+                </Dialog.Header>
+
+                <Dialog.Body>
+                  {selectedEmployeeCustomers.length === 0 ? (
+                    <Text>Nessun cliente assegnato.</Text>
+                  ) : (
+                    <Stack gap={3}>
+                      {selectedEmployeeCustomers.map((customer) => (
+                        <Box
+                          key={customer.id}
+                          p={3}
+                          borderWidth="1px"
+                          borderRadius="md"
+                          cursor="pointer"
+                          onClick={() => setSelectedCustomer(customer)}
+                        >
+                          <Text fontWeight="bold">
+                            {customer.customer_type === 'individual'
+                              ? `${customer.first_name} ${customer.last_name}`
+                              : customer.business_name}
+                          </Text>
+
+                          <Text fontSize="sm" color="fg.muted">
+                            {customer.email}
+                          </Text>
+
+                          <Badge colorPalette={customer.customer_type === 'individual' ? 'blue' : 'purple'}>
+                            {customer.customer_type === 'individual'
+                              ? 'Persona fisica'
+                              : 'Azienda'}
+                          </Badge>
+                        </Box>
+                      ))}
+                    </Stack>
+                  )}
+                </Dialog.Body>
+
+                <Dialog.Footer>
+                  <Button
+                    variant="outline"
+                    onClick={() => setSelectedEmployee(null)}
+                  >
+                    Chiudi
+                  </Button>
+                </Dialog.Footer>
+              </Dialog.Content>
+            </Dialog.Positioner>
+          </Portal>
+        </Dialog.Root>
+      )}
+      {deleteEmployeeError && <p>{deleteEmployeeError}</p>}
+      {editingUserId !== null && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h3>Modifica dipendente</h3>
+            <form onSubmit={onUpdateEmployee}>
+              <div>
+                <label htmlFor="edit-employee-email">Email</label>
+                <input
+                  id="edit-employee-email"
+                  type="email"
+                  required
+                  value={editEmployeeEmail}
+                  onChange={(event) => setEditEmployeeEmail(event.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-employee-password">
+                  Nuova password
+                </label>
+                <input
+                  id="edit-employee-password"
+                  type="password"
+                  value={editEmployeePassword}
+                  onChange={(event) => setEditEmployeePassword(event.target.value)}
+                  placeholder="Lascia vuoto per non modificarla"
+                />
+              </div>
+              {editEmployeeError && <p>{editEmployeeError}</p>}
+              {editEmployeeSuccess && <p>{editEmployeeSuccess}</p>}
+              <button type="submit" disabled={editEmployeeLoading}>
+                {editEmployeeLoading ? 'Salvataggio...' : 'Salva modifiche'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingUserId(null)}
+                disabled={editEmployeeLoading}
+              >
+                Annulla
+              </button>
+            </form>
+          </div>
         </div>
-    )
+      )}
+    </div>
+  )
 }

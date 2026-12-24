@@ -3,16 +3,19 @@ import type { User } from '../services/userService'
 import type { SubmitEvent } from 'react'
 import axios from 'axios'
 import {
-  getUsers,
-  createEmployee,
-  updateEmployee,
-  deleteEmployee,
+    getUsers,
+    createEmployee,
+    updateEmployee,
+    deleteEmployee,
 } from '../services/userService'
+
+import { type Customer, getCustomers } from '../services/customerService'
 
 export function useUser(isAdmin: boolean) {
     const [users, setUsers] = useState<User[]>([])
     const [usersError, setUsersError] = useState(false)
     const [usersLoaded, setUsersLoaded] = useState(false)
+    const [customers, setCustomers] = useState<Customer[]>([])
 
     const [employeeEmail, setEmployeeEmail] = useState('')
     const [employeePassword, setEmployeePassword] = useState('')
@@ -39,8 +42,12 @@ export function useUser(isAdmin: boolean) {
         if (!isAdmin) return
         async function loadUsers() {
             try {
-                const data = await getUsers()
-                setUsers(data)
+                const [usersData, customersData] = await Promise.all([
+                    getUsers(),
+                    getCustomers(),
+                ])
+                setUsers(usersData)
+                setCustomers(customersData)
             } catch (error) {
                 console.error('Errore nel recupero utenti:', error)
                 setUsersError(true)
@@ -178,6 +185,8 @@ export function useUser(isAdmin: boolean) {
     return {
         users,
         setUsers,
+        customers,
+        setCustomers,
         usersError,
         setUsersError,
         usersLoaded,
