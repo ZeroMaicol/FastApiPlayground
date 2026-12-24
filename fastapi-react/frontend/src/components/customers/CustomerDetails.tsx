@@ -1,5 +1,5 @@
 import type { Customer } from '../../services/customerService'
-import { Box, Heading, Text, Separator, Stack, Button, Input, HStack } from '@chakra-ui/react'
+import { Box, Heading, Text, Separator, Stack, Button, Input, HStack, SimpleGrid, } from '@chakra-ui/react'
 import { useState } from 'react'
 import {
     updateIndividualCustomer,
@@ -130,50 +130,90 @@ export default function CustomerDetails({
                             Dati generali
                         </Heading>
 
-                        <Stack gap={2}>
-                            <Text>Email: {customer.email}</Text>
-                            <Text>Telefono: {customer.phone ?? 'Non specificato'}</Text>
-                            <Text>Indirizzo: {customer.address ?? 'Non specificato'}</Text>
-                            <Text>
-                                Assegnato a: {customer.assigned_user?.email ?? 'Non assegnato'}
-                            </Text>
-                        </Stack>
+                        <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+                            <Box>
+                                <Text fontSize="xs" color="fg.muted">Email</Text>
+                                <Text fontWeight="medium">{customer.email}</Text>
+                            </Box>
+
+                            <Box>
+                                <Text fontSize="xs" color="fg.muted">Telefono</Text>
+                                <Text fontWeight="medium">
+                                    {customer.phone ?? 'Non specificato'}
+                                </Text>
+                            </Box>
+
+                            <Box>
+                                <Text fontSize="xs" color="fg.muted">Indirizzo</Text>
+                                <Text fontWeight="medium">
+                                    {customer.address ?? 'Non specificato'}
+                                </Text>
+                            </Box>
+
+                            <Box>
+                                <Text fontSize="xs" color="fg.muted">Assegnato a</Text>
+                                <Text fontWeight="medium">
+                                    {customer.assigned_user?.email ?? 'Non assegnato'}
+                                </Text>
+                            </Box>
+                        </SimpleGrid>
                     </Box>
 
                     <Separator />
 
                     <Box>
-                        {customer.customer_type === 'individual' ? (
-                            <>
-                                <Heading size="md" mb={3}>
-                                    Dati persona fisica
-                                </Heading>
+                        <Heading size="md" mb={3}>
+                            {customer.customer_type === 'individual'
+                                ? 'Dati persona fisica'
+                                : 'Dati azienda'}
+                        </Heading>
 
-                                <Stack gap={2}>
-                                    <Text>Nome: {customer.first_name}</Text>
-                                    <Text>Cognome: {customer.last_name}</Text>
-                                    <Text>Codice fiscale: {customer.tax_code}</Text>
-                                </Stack>
-                            </>
-                        ) : (
-                            <>
-                                <Heading size="md" mb={3}>
-                                    Dati azienda
-                                </Heading>
+                        <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+                            {customer.customer_type === 'individual' ? (
+                                <>
+                                    <Box>
+                                        <Text fontSize="xs" color="fg.muted">Nome</Text>
+                                        <Text fontWeight="medium">{customer.first_name}</Text>
+                                    </Box>
 
-                                <Stack gap={2}>
-                                    <Text>Ragione sociale: {customer.business_name}</Text>
-                                    <Text>Partita IVA: {customer.vat_number}</Text>
-                                    <Text>PEC: {customer.pec ?? 'Non specificata'}</Text>
-                                    <Text>Codice SDI: {customer.sdi_code ?? 'Non specificato'}</Text>
-                                </Stack>
-                            </>
-                        )}
+                                    <Box>
+                                        <Text fontSize="xs" color="fg.muted">Cognome</Text>
+                                        <Text fontWeight="medium">{customer.last_name}</Text>
+                                    </Box>
+
+                                    <Box>
+                                        <Text fontSize="xs" color="fg.muted">Codice fiscale</Text>
+                                        <Text fontWeight="medium">{customer.tax_code}</Text>
+                                    </Box>
+                                </>
+                            ) : (
+                                <>
+                                    <Box>
+                                        <Text fontSize="xs" color="fg.muted">Ragione sociale</Text>
+                                        <Text fontWeight="medium">{customer.business_name}</Text>
+                                    </Box>
+
+                                    <Box>
+                                        <Text fontSize="xs" color="fg.muted">Partita IVA</Text>
+                                        <Text fontWeight="medium">{customer.vat_number}</Text>
+                                    </Box>
+
+                                    <Box>
+                                        <Text fontSize="xs" color="fg.muted">PEC</Text>
+                                        <Text fontWeight="medium">{customer.pec ?? 'Non specificata'}</Text>
+                                    </Box>
+
+                                    <Box>
+                                        <Text fontSize="xs" color="fg.muted">Codice SDI</Text>
+                                        <Text fontWeight="medium">{customer.sdi_code ?? 'Non specificato'}</Text>
+                                    </Box>
+                                </>
+                            )}
+                        </SimpleGrid>
                     </Box>
                     {canEdit && (
                         <Button
-                            colorPalette="blue"
-                            variant="outline"
+                            variant="secondary"
                             onClick={() => {
                                 setIsEditing(true)
                                 setErrorMessage('')
@@ -184,93 +224,130 @@ export default function CustomerDetails({
                     )}
                 </>
             ) : (
-                <Stack gap={3}>
-                    <Heading size="md">Modifica cliente</Heading>
+                <Stack gap={4}>
+                    <Box>
+                        <Heading size="md">Modifica cliente</Heading>
+                        <Text fontSize="sm" color="fg.muted">
+                            Aggiorna i dati anagrafici e i recapiti del cliente.
+                        </Text>
+                    </Box>
 
-                    <Input
-                        placeholder="Email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                    />
-
-                    <Input
-                        placeholder="Telefono"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                    />
-
-                    <Input
-                        placeholder="Indirizzo"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                    />
-
-                    {customer.customer_type === 'individual' ? (
-                        <>
+                    <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+                        <Box>
+                            <Text mb={1} fontSize="sm" fontWeight="medium">Email</Text>
                             <Input
-                                placeholder="Nome"
-                                value={firstName}
-                                onChange={(e) => setFirstName(e.target.value)}
-                            />
-                            <Input
-                                placeholder="Cognome"
-                                value={lastName}
-                                onChange={(e) => setLastName(e.target.value)}
-                            />
-                            <Input
-                                placeholder="Codice fiscale"
-                                value={taxCode}
-                                onChange={(e) => setTaxCode(e.target.value)}
-                            />
-                        </>
-                    ) : (
-                        <>
-                            <Input
-                                placeholder="Ragione sociale"
-                                value={businessName}
-                                onChange={(e) => setBusinessName(e.target.value)}
-                            />
-                            <Input
-                                placeholder="Partita IVA"
-                                value={vatNumber}
-                                onChange={(e) => setVatNumber(e.target.value)}
-                            />
-                            <Input
-                                placeholder="PEC"
                                 type="email"
-                                value={pec}
-                                onChange={(e) => setPec(e.target.value)}
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                             />
+                        </Box>
+
+                        <Box>
+                            <Text mb={1} fontSize="sm" fontWeight="medium">Telefono</Text>
                             <Input
-                                placeholder="Codice SDI"
-                                value={sdiCode}
-                                onChange={(e) => setSdiCode(e.target.value)}
+                                value={phone}
+                                onChange={(e) => setPhone(e.target.value)}
                             />
-                        </>
-                    )}
+                        </Box>
+
+                        <Box>
+                            <Text mb={1} fontSize="sm" fontWeight="medium">Indirizzo</Text>
+                            <Input
+                                value={address}
+                                onChange={(e) => setAddress(e.target.value)}
+                            />
+                        </Box>
+
+                        {customer.customer_type === 'individual' ? (
+                            <>
+                                <Box>
+                                    <Text mb={1} fontSize="sm" fontWeight="medium">Nome</Text>
+                                    <Input
+                                        value={firstName}
+                                        onChange={(e) => setFirstName(e.target.value)}
+                                    />
+                                </Box>
+
+                                <Box>
+                                    <Text mb={1} fontSize="sm" fontWeight="medium">Cognome</Text>
+                                    <Input
+                                        value={lastName}
+                                        onChange={(e) => setLastName(e.target.value)}
+                                    />
+                                </Box>
+
+                                <Box>
+                                    <Text mb={1} fontSize="sm" fontWeight="medium">Codice fiscale</Text>
+                                    <Input
+                                        value={taxCode}
+                                        onChange={(e) => setTaxCode(e.target.value)}
+                                        maxLength={16}
+                                    />
+                                </Box>
+                            </>
+                        ) : (
+                            <>
+                                <Box>
+                                    <Text mb={1} fontSize="sm" fontWeight="medium">Ragione sociale</Text>
+                                    <Input
+                                        value={businessName}
+                                        onChange={(e) => setBusinessName(e.target.value)}
+                                    />
+                                </Box>
+
+                                <Box>
+                                    <Text mb={1} fontSize="sm" fontWeight="medium">Partita IVA</Text>
+                                    <Input
+                                        value={vatNumber}
+                                        onChange={(e) => setVatNumber(e.target.value)}
+                                        maxLength={11}
+                                    />
+                                </Box>
+
+                                <Box>
+                                    <Text mb={1} fontSize="sm" fontWeight="medium">PEC</Text>
+                                    <Input
+                                        type="email"
+                                        value={pec}
+                                        onChange={(e) => setPec(e.target.value)}
+                                    />
+                                </Box>
+
+                                <Box>
+                                    <Text mb={1} fontSize="sm" fontWeight="medium">Codice SDI</Text>
+                                    <Input
+                                        value={sdiCode}
+                                        onChange={(e) => setSdiCode(e.target.value)}
+                                        maxLength={7}
+                                    />
+                                </Box>
+                            </>
+                        )}
+                    </SimpleGrid>
+
                     {errorMessage && (
-                        <Text color="red.500" fontWeight="medium">
+                        <Text color="red.400" fontSize="sm" fontWeight="medium">
                             {errorMessage}
                         </Text>
                     )}
-                    <HStack gap={3}>
-                        <Button
-                            colorPalette="blue"
-                            onClick={handleUpdateCustomer}
-                            loading={isLoading}
-                        >
-                            Salva modifiche
-                        </Button>
 
+                    <HStack gap={3} justify="flex-end">
                         <Button
-                            variant="outline"
+                            variant="secondary"
                             onClick={() => {
                                 setIsEditing(false)
                                 setErrorMessage('')
                             }}
                         >
                             Annulla
+                        </Button>
+
+                        <Button
+                            variant="primary"
+                            onClick={handleUpdateCustomer}
+                            loading={isLoading}
+                        >
+                            Salva modifiche
                         </Button>
                     </HStack>
                 </Stack>

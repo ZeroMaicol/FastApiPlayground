@@ -205,7 +205,7 @@ export default function UserSection({
               <Box>
                 <Button
                   type="submit"
-                  colorPalette="blue"
+                  variant="primary"
                   disabled={employeeLoading}
                 >
                   {employeeLoading ? 'Creazione in corso...' : 'Crea dipendente'}
@@ -245,27 +245,27 @@ export default function UserSection({
               {users.map((item) => (
                 <Table.Row
                   key={item.id}
-                  bg="#2D3748"
-                  color="white"
                 >
                   <Table.Cell>{item.id}</Table.Cell>
                   <Table.Cell>{item.email}</Table.Cell>
                   <Table.Cell>{item.role}</Table.Cell>
                   <Table.Cell>{item.role === 'employee' ? (
-                    <button
-                      type="button"
+                    <Button
                       onClick={() => setSelectedEmployee(item)}
+                      variant="secondary"
+                      type="button"
                     >
                       {employeeCustomers(item.id)}
-                    </button>
+                    </Button>
                   ) : (
                     '-'
                   )}</Table.Cell>
                   <Table.Cell>
                     {item.role === 'employee' && (
                       <>
-                        <button
-                          type="button"
+                        <Button
+                          size="sm"
+                          variant="secondary"
                           onClick={() => {
                             setEditingUserId(item.id)
                             setEditEmployeeEmail(item.email)
@@ -275,14 +275,15 @@ export default function UserSection({
                           }}
                         >
                           Modifica
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
                           onClick={() => onDeleteEmployee(item.id)}
                           disabled={deleteEmployeeLoading === item.id}
                         >
                           {deleteEmployeeLoading === item.id ? 'Eliminazione...' : 'Elimina'}
-                        </button>
+                        </Button>
                       </>
                     )}
                   </Table.Cell>
@@ -318,7 +319,7 @@ export default function UserSection({
 
               <Dialog.Footer>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => setSelectedCustomer(null)}
                 >
                   Chiudi
@@ -384,7 +385,7 @@ export default function UserSection({
 
                 <Dialog.Footer>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => setSelectedEmployee(null)}
                   >
                     Chiudi
@@ -397,47 +398,84 @@ export default function UserSection({
       )}
       {deleteEmployeeError && <p>{deleteEmployeeError}</p>}
       {editingUserId !== null && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3>Modifica dipendente</h3>
-            <form onSubmit={onUpdateEmployee}>
-              <div>
-                <label htmlFor="edit-employee-email">Email</label>
-                <input
-                  id="edit-employee-email"
-                  type="email"
-                  required
-                  value={editEmployeeEmail}
-                  onChange={(event) => setEditEmployeeEmail(event.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-employee-password">
-                  Nuova password
-                </label>
-                <input
-                  id="edit-employee-password"
-                  type="password"
-                  value={editEmployeePassword}
-                  onChange={(event) => setEditEmployeePassword(event.target.value)}
-                  placeholder="Lascia vuoto per non modificarla"
-                />
-              </div>
-              {editEmployeeError && <p>{editEmployeeError}</p>}
-              {editEmployeeSuccess && <p>{editEmployeeSuccess}</p>}
-              <button type="submit" disabled={editEmployeeLoading}>
-                {editEmployeeLoading ? 'Salvataggio...' : 'Salva modifiche'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditingUserId(null)}
-                disabled={editEmployeeLoading}
-              >
-                Annulla
-              </button>
-            </form>
-          </div>
-        </div>
+        <Dialog.Root
+          open={editingUserId !== null}
+          onOpenChange={(e) => {
+            if (!e.open && !editEmployeeLoading) {
+              setEditingUserId(null)
+            }
+          }}
+        >
+          <Portal>
+            <Dialog.Backdrop />
+            <Dialog.Positioner>
+              <Dialog.Content>
+                <Dialog.Header>
+                  <Dialog.Title>Modifica dipendente</Dialog.Title>
+                </Dialog.Header>
+
+                <Dialog.Body>
+                  <form onSubmit={onUpdateEmployee}>
+                    <Stack gap={4}>
+                      <Box>
+                        <Text mb={1} fontSize="sm" fontWeight="medium">
+                          Email
+                        </Text>
+                        <Input
+                          id="edit-employee-email"
+                          type="email"
+                          required
+                          value={editEmployeeEmail}
+                          onChange={(event) => setEditEmployeeEmail(event.target.value)}
+                        />
+                      </Box>
+
+                      <Box>
+                        <Text mb={1} fontSize="sm" fontWeight="medium">
+                          Nuova password
+                        </Text>
+                        <Input
+                          id="edit-employee-password"
+                          type="password"
+                          value={editEmployeePassword}
+                          onChange={(event) => setEditEmployeePassword(event.target.value)}
+                          placeholder="Lascia vuoto per non modificarla"
+                        />
+                      </Box>
+
+                      {editEmployeeError && (
+                        <Text color="red.400">{editEmployeeError}</Text>
+                      )}
+
+                      {editEmployeeSuccess && (
+                        <Text color="green.400">{editEmployeeSuccess}</Text>
+                      )}
+
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        disabled={editEmployeeLoading}
+                      >
+                        {editEmployeeLoading ? 'Salvataggio...' : 'Salva modifiche'}
+                      </Button>
+                    </Stack>
+                  </form>
+                </Dialog.Body>
+
+                <Dialog.Footer>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setEditingUserId(null)}
+                    disabled={editEmployeeLoading}
+                  >
+                    Annulla
+                  </Button>
+                </Dialog.Footer>
+              </Dialog.Content>
+            </Dialog.Positioner>
+          </Portal>
+        </Dialog.Root>
       )}
     </div>
   )

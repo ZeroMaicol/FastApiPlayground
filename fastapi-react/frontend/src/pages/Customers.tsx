@@ -108,7 +108,7 @@ function Customers() {
                         </Text>
                     </Box>
 
-                    <Button onClick={() => setIsCreateModalOpen(true)}>
+                    <Button variant="primary" onClick={() => setIsCreateModalOpen(true)}>
                         Nuovo cliente
                     </Button>
                 </HStack>
@@ -143,7 +143,7 @@ function Customers() {
 
                     {searchTerm && (
                         <Button
-                            variant="ghost"
+                            variant="secondary"
                             onClick={() => setSearchTerm('')}
                         >
                             Cancella
@@ -198,7 +198,7 @@ function Customers() {
 
                             <Dialog.Footer>
                                 <Button
-                                    variant="outline"
+                                    variant="secondary"
                                     onClick={() => setIsCreateModalOpen(false)}
                                 >
                                     Annulla
@@ -376,7 +376,7 @@ function Customers() {
 
                             <Dialog.Footer>
                                 <Button
-                                    variant="outline"
+                                    variant="secondary"
                                     onClick={() => setSelectedCustomer(null)}
                                 >
                                     Chiudi

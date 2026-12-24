@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Button, NativeSelect, Stack, Text } from '@chakra-ui/react'
+import { Button, NativeSelect, Stack, Text, Box } from '@chakra-ui/react'
 import { getUsers } from '../../services/userService'
 import type { User } from '../../services/userService'
 import type { Customer } from '../../services/customerService'
 import { useAuth } from '../../context/AuthContext'
+
 type CustomerAssignmentProps = {
     customer: Customer
     onCustomerAssigned: (
@@ -64,12 +65,19 @@ export default function CustomerAssignment({
 
     return (
         <Stack gap={3}>
-            <Text fontWeight="bold">Assegnazione cliente</Text>
+            <Box>
+                <Text fontSize="md" fontWeight="semibold">
+                    Assegnazione cliente
+                </Text>
+                <Text fontSize="sm" color="fg.muted">
+                    Seleziona il dipendente responsabile di questo cliente.
+                </Text>
+            </Box>
 
             {usersLoading ? (
                 <Text>Caricamento utenti...</Text>
             ) : (
-                <NativeSelect.Root colorPalette="blue">
+                <NativeSelect.Root colorPalette="blue" width="100%">
                     <NativeSelect.Field
                         value={selectedUserId}
                         onChange={(e) => setSelectedUserId(e.target.value)}
@@ -93,14 +101,17 @@ export default function CustomerAssignment({
             )}
 
             {errorMessage && (
-                <Text color="red.500">{errorMessage}</Text>
+                <Text color="red.400" fontSize="sm" fontWeight="medium">
+                    {errorMessage}
+                </Text>
             )}
 
             <Button
-                colorPalette="blue"
+                variant="primary"
                 loading={isSaving}
                 disabled={usersLoading || isSaving}
                 onClick={handleAssignment}
+                alignSelf="flex-end"
             >
                 Salva assegnazione
             </Button>

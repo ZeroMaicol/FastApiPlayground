@@ -5,6 +5,14 @@ import {
     type IndividualCustomer
 } from '../../services/customerService'
 import axios from 'axios'
+import {
+    Button,
+    Stack,
+    Text,
+    Box,
+    Input,
+    SimpleGrid
+} from '@chakra-ui/react'
 
 type IndividualCustomerFormProps = {
     onCustomerCreated: (customer: IndividualCustomer) => void
@@ -64,82 +72,115 @@ export default function IndividualCustomerForm({ onCustomerCreated }: Individual
         }
     }
     return (
-        <div>
-            <h3>Nuova persona fisica</h3>
+        <Stack gap={4} mt={4}>
+            <Box>
+                <Text fontSize="lg" fontWeight="semibold">
+                    Nuova persona fisica
+                </Text>
+                <Text fontSize="sm" color="fg.muted">
+                    Inserisci i dati anagrafici e i recapiti del cliente.
+                </Text>
+            </Box>
 
             <form onSubmit={handleSubmit}>
-                <div>
-                    <label htmlFor="firstName">Nome</label>
-                    <input
-                        id="firstName"
-                        type="text"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        required
-                    />
-                </div>
+                <Stack gap={4}>
+                    <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+                        <Box>
+                            <Text mb={1} fontSize="sm" fontWeight="medium">
+                                Nome
+                            </Text>
+                            <Input
+                                id="firstName"
+                                value={firstName}
+                                onChange={(e) => setFirstName(e.target.value)}
+                                required
+                            />
+                        </Box>
 
-                <div>
-                    <label htmlFor="lastName">Cognome</label>
-                    <input
-                        id="lastName"
-                        type="text"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        required
-                    />
-                </div>
+                        <Box>
+                            <Text mb={1} fontSize="sm" fontWeight="medium">
+                                Cognome
+                            </Text>
+                            <Input
+                                id="lastName"
+                                value={lastName}
+                                onChange={(e) => setLastName(e.target.value)}
+                                required
+                            />
+                        </Box>
 
-                <div>
-                    <label htmlFor="taxCode">Codice fiscale</label>
-                    <input
-                        id="taxCode"
-                        type="text"
-                        value={taxCode}
-                        maxLength={16}
-                        onChange={(e) => setTaxCode(e.target.value)}
-                        required
-                    />
-                </div>
+                        <Box>
+                            <Text mb={1} fontSize="sm" fontWeight="medium">
+                                Codice fiscale
+                            </Text>
+                            <Input
+                                id="taxCode"
+                                value={taxCode}
+                                maxLength={16}
+                                onChange={(e) => setTaxCode(e.target.value)}
+                                required
+                            />
+                        </Box>
 
-                <div>
-                    <label htmlFor="email">Email</label>
-                    <input
-                        id="email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                    />
-                </div>
+                        <Box>
+                            <Text mb={1} fontSize="sm" fontWeight="medium">
+                                Email
+                            </Text>
+                            <Input
+                                id="email"
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
+                            />
+                        </Box>
 
-                <div>
-                    <label htmlFor="phone">Telefono</label>
-                    <input
-                        id="phone"
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                    />
-                </div>
+                        <Box>
+                            <Text mb={1} fontSize="sm" fontWeight="medium">
+                                Telefono
+                            </Text>
+                            <Input
+                                id="phone"
+                                type="tel"
+                                value={phone}
+                                onChange={(e) => setPhone(e.target.value)}
+                            />
+                        </Box>
 
-                <div>
-                    <label htmlFor="address">Indirizzo</label>
-                    <input
-                        id="address"
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                    />
-                </div>
-                {successMessage && (
-                    <p style={{ color: 'green' }}>{successMessage}</p>
-                )}
-                {errorMessage && (
-                    <p style={{ color: 'red' }}>{errorMessage}</p>
-                )}
-                <button type="submit" disabled={loading}>{loading ? 'Creazione in corso...' : 'Crea cliente'}</button>
+                        <Box>
+                            <Text mb={1} fontSize="sm" fontWeight="medium">
+                                Indirizzo
+                            </Text>
+                            <Input
+                                id="address"
+                                value={address}
+                                onChange={(e) => setAddress(e.target.value)}
+                            />
+                        </Box>
+                    </SimpleGrid>
+
+                    {successMessage && (
+                        <Text color="green.400" fontSize="sm">
+                            {successMessage}
+                        </Text>
+                    )}
+
+                    {errorMessage && (
+                        <Text color="red.400" fontSize="sm">
+                            {errorMessage}
+                        </Text>
+                    )}
+
+                    <Button
+                        type="submit"
+                        variant="primary"
+                        width="100%"
+                        disabled={loading}
+                    >
+                        {loading ? 'Creazione in corso...' : 'Crea cliente'}
+                    </Button>
+                </Stack>
             </form>
-        </div>
+        </Stack>
     )
 }

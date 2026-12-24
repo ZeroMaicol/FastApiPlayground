@@ -1,4 +1,4 @@
-.counter {
+/*.counter {
   font-size: 16px;
   padding: 5px 10px;
   border-radius: 5px;
@@ -181,26 +181,72 @@
     right: 0;
     border-right-color: var(--border);
   }
-}
+}*/
 
 /* MODAL */
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background-color: rgba(0, 0, 0, 0.6);
-  z-index: 99999;
+/* Chakra UI - Dialog */
+[data-scope="dialog"][data-part="content"] {
+  background-color: #1e1e1e;
+  color: #ffffff;
+  border: 1px solid #3a3a3a;
 }
 
-.modal-content {
-  background-color: #242424;
+/* Titoli e contenuto */
+[data-scope="dialog"][data-part="title"],
+[data-scope="dialog"][data-part="body"] {
   color: #ffffff;
-  padding: 2rem;
-  border-radius: 12px;
-  width: 90%;
-  max-width: 450px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+/* Sfondo dietro la modale */
+[data-scope="dialog"][data-part="backdrop"] {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+/* Pulsanti Chakra UI */
+.chakra-btn {
+  border-radius: 8px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+/* Principale */
+.btn-primary {
+  background: #646cff !important;
+  color: #ffffff !important;
+  border: 1px solid #646cff !important;
+}
+
+.btn-primary:hover {
+  background: #535bf2 !important;
+  transform: translateY(-1px);
+}
+
+/* Secondario */
+.btn-secondary {
+  background: #333333 !important;
+  color: #eeeeee !important;
+  border: 1px solid #555555 !important;
+}
+
+.btn-secondary:hover {
+  background: #444444 !important;
+}
+
+/* Elimina */
+.btn-danger {
+  background: #dc3545 !important;
+  color: #ffffff !important;
+  border: 1px solid #dc3545 !important;
+}
+
+.btn-danger:hover {
+  background: #bb2d3b !important;
+}
+
+/* Disabilitato */
+.chakra-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
