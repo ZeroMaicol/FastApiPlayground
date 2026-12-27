@@ -107,7 +107,7 @@ export default function UserSection({
     return updatedCustomer
   }
   return (
-    <div>
+    <Stack gap={6}>
       <Stack gap={6}>
         <Box>
           <Text fontSize="2xl" fontWeight="bold">
@@ -123,7 +123,14 @@ export default function UserSection({
           <p>Non ci sono utenti da visualizzare.</p>
         )}
         <SimpleGrid columns={{ base: 1, sm: 3 }} gap={4}>
-          <Box p={4} borderWidth="1px" borderRadius="lg">
+          <Box
+            p={4}
+            borderWidth="1px"
+            borderRadius="lg"
+            bg="#252525"
+            color="#f5f5f5"
+            borderColor="#444"
+          >
             <Text color="fg.muted" fontSize="sm">
               Utenti totali
             </Text>
@@ -132,7 +139,14 @@ export default function UserSection({
             </Text>
           </Box>
 
-          <Box p={4} borderWidth="1px" borderRadius="lg">
+          <Box
+            p={4}
+            borderWidth="1px"
+            borderRadius="lg"
+            bg="#252525"
+            color="#f5f5f5"
+            borderColor="#444"
+          >
             <Text color="fg.muted" fontSize="sm">
               Admin
             </Text>
@@ -141,7 +155,14 @@ export default function UserSection({
             </Text>
           </Box>
 
-          <Box p={4} borderWidth="1px" borderRadius="lg">
+          <Box
+            p={4}
+            borderWidth="1px"
+            borderRadius="lg"
+            bg="#252525"
+            color="#f5f5f5"
+            borderColor="#444"
+          >
             <Text color="fg.muted" fontSize="sm">
               Dipendenti
             </Text>
@@ -151,7 +172,14 @@ export default function UserSection({
           </Box>
         </SimpleGrid>
       </Stack >
-      <Box p={5} borderWidth="1px" borderRadius="lg">
+      <Box
+        p={5}
+        borderWidth="1px"
+        borderRadius="lg"
+        bg="#252525"
+        color="#f5f5f5"
+        borderColor="#444"
+      >
         <Stack gap={4}>
           <Box>
             <Text fontSize="lg" fontWeight="semibold">
@@ -216,7 +244,14 @@ export default function UserSection({
         </Stack>
       </Box>
 
-      <Box p={5} borderWidth="1px" borderRadius="lg">
+      <Box
+        p={5}
+        borderWidth="1px"
+        borderRadius="lg"
+        bg="#252525"
+        color="#f5f5f5"
+        borderColor="#444"
+      >
         <Stack gap={4}>
           <Box>
             <Text fontSize="lg" fontWeight="semibold">
@@ -230,6 +265,8 @@ export default function UserSection({
             size="sm"
             variant="outline"
             colorPalette="blue"
+            bg="#252525"
+            color="#f5f5f5"
           >
             <Table.Header>
               <Table.Row>
@@ -477,6 +514,6 @@ export default function UserSection({
           </Portal>
         </Dialog.Root>
       )}
-    </div>
+    </Stack>
   )
 }

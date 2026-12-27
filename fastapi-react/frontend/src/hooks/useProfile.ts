@@ -8,12 +8,10 @@ import type { UserProfileUpdate, User } from '../services/userService'
 type UseProfileProps = {
   login: (user: User) => void
   handleLogout: (message?: string) => Promise<void>
-  refreshUsers: () => Promise<void>
 }
 export function useProfile({
   login,
-  handleLogout,
-  refreshUsers,
+  handleLogout
 }: UseProfileProps, initialEmail: string) {
   const [profileEmail, setProfileEmail] = useState(initialEmail)
   const [profilePassword, setProfilePassword] = useState('')
@@ -55,9 +53,6 @@ export function useProfile({
         return
       }
       login(updatedUser)
-      if (updatedUser.role === 'admin') {
-        await refreshUsers()
-      }
       setProfilePassword('')
       setProfileSuccess('Profilo aggiornato correttamente.')
     } catch (error: unknown) {

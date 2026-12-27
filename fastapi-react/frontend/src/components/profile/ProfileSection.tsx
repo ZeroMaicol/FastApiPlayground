@@ -23,7 +23,7 @@ export default function ProfileSection({
 }: ProfileSectionProps) {
     return (
         <section>
-            <h2>Il mio profilo</h2>
+            <h2>Modifica credenziali</h2>
             <form onSubmit={onUpdateProfile}>
                 <div>
                     <label htmlFor="profileEmail">Email</label>
