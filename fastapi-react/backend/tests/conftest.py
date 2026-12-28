@@ -12,13 +12,7 @@ from app.core.database import Base
 from app.src.organizations.models import Organization
 from app.core.dependencies import get_current_user
 from app.src.users.models import User
-
-# Importiamo i modelli per registrarli nel metadata
-from app.src.customers.models import (
-    Customer,
-    IndividualCustomer,
-    BusinessCustomer
-)
+from sqlalchemy import event
 
 class CsrfTestClient(TestClient):
     def request(self, method, url, **kwargs):
@@ -39,6 +33,10 @@ def db_session():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool
     )
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(dbapi_connection, connection_record):
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
 
     TestingSessionLocal = sessionmaker(
         bind=engine,

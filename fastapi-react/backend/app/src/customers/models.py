@@ -1,12 +1,12 @@
 from sqlalchemy import Integer, String, ForeignKey
 from app.core.database import Base
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.src.organizations.models import Organization
     from app.src.users.models import User
+    from app.src.customer_notes import CustomerNote
 
 class Customer(Base):
     __tablename__ = "customers"
@@ -65,6 +65,12 @@ class Customer(Base):
         back_populates="customer",
         uselist=False,
         cascade="all, delete-orphan" #Eliminato se eliminato il parent
+    )
+
+    notes: Mapped[list["CustomerNote"]] = relationship(
+        back_populates="customer",
+        cascade="all, delete-orphan",
+        passive_deletes=True
     )
 
 class IndividualCustomer(Base):

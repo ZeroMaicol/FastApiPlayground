@@ -116,6 +116,13 @@ def test_admin_can_get_users(client, db_session):
             organization_id=1,
             role="employee"
         )
+        other_organization = Organization(
+            id=2,
+            name="Other Organization"
+        )
+        db_session.add(other_organization)
+        db_session.flush()
+
         other_user = User(
             email="other@example.com",
             password_hash="hashed",
@@ -467,7 +474,7 @@ def test_unauthenticated_user_cannot_update_own_profile(client):
 
     assert response.status_code == 401
 
-def test_update_password_increments_token_version(db_session):
+def test_update_password_increments_token_version(db_session, data):
     user = User(
         email="version@test.it",
         password_hash=hash_password("OldPassword123!"),
@@ -492,7 +499,7 @@ def test_update_password_increments_token_version(db_session):
     assert updated_user.token_version == 1
     assert verify_password("NewPassword123!", updated_user.password_hash)
 
-def test_old_token_is_invalid_after_password_change(db_session):
+def test_old_token_is_invalid_after_password_change(db_session, data):
     user = User(
         email="token@test.it",
         password_hash=hash_password("OldPassword123!"),
@@ -523,7 +530,7 @@ def test_old_token_is_invalid_after_password_change(db_session):
 
     assert error.value.status_code == 401
 
-def test_new_token_works_after_password_change(db_session):
+def test_new_token_works_after_password_change(db_session, data):
     user = User(
         email="newtoken@test.it",
         password_hash=hash_password("OldPassword123!"),
@@ -627,7 +634,7 @@ def test_password_only_spaces(schema, data):
     with pytest.raises(ValidationError):
         schema(**data)
 
-def test_expired_token_is_rejected(db_session):
+def test_expired_token_is_rejected(db_session, data):
     user = User(
         email="expired@test.it",
         password_hash=hash_password("Password123!"),
