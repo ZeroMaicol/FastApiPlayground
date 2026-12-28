@@ -893,7 +893,7 @@ def test_employee_cannot_delete_customer(employee_client, db_session):
         # Verifichiamo che il cliente non sia stato eliminato
         assert db_session.get(Customer, customer.id) is not None
 
-def test_admin_can_assign_customer_to_self(db_session):
+def test_admin_can_assign_customer_to_self(db_session, data):
     admin = User(
         id=1,
         email="admin@example.com",
@@ -924,7 +924,7 @@ def test_admin_can_assign_customer_to_self(db_session):
     assert result.assigned_user_id == admin.id
     assert result.assigned_user.id == admin.id
 
-def test_admin_can_assign_customer_to_employee(db_session):
+def test_admin_can_assign_customer_to_employee(db_session, data):
     admin = User(
         id=1,
         email="admin@example.com",
@@ -1983,6 +1983,13 @@ def test_admin_can_update_customer_assigned_to_employee_route(client, db_session
 def test_admin_cannot_update_customer_from_another_organization_route(
     client, db_session
 ):
+    other_organization = Organization(
+        id=2,
+        name="Other Organization"
+    )
+    db_session.add(other_organization)
+    db_session.flush()
+
     customer = Customer(
         id=1,
         customer_type="individual",
@@ -2035,6 +2042,13 @@ def test_admin_cannot_update_nonexistent_customer_route(client):
 def test_employee_cannot_update_customer_from_another_organization_route(
     employee_client, db_session
 ):
+    other_organization = Organization(
+        id=2,
+        name="Other Organization"
+    )
+    db_session.add(other_organization)
+    db_session.flush()
+
     employee = User(
         id=2,
         email="employee@example.com",

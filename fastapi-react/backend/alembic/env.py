@@ -14,6 +14,7 @@ from app.src.customers.models import (
 )
 from app.src.organizations.models import Organization
 from app.src.users.models import User
+from app.src.customer_notes.models import CustomerNote
 
 config = context.config
 
