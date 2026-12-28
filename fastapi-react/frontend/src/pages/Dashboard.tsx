@@ -4,6 +4,7 @@ import UserSection from '../components/dashboard/UserSection'
 import { useOrganization } from '../hooks/useOrganization'
 import { useUser } from '../hooks/useUser'
 import { Box, Text, Heading } from '@chakra-ui/react'
+import EmployeeDashboard from '../components/dashboard/EmployeeDashboard'
 
 function Dashboard() {
   const { user } = useAuth()
@@ -117,9 +118,7 @@ function Dashboard() {
         )}
       </Box>
       {user?.role === 'employee' && (
-        <div>
-          <h2>Pannello dipendente</h2>
-        </div>
+        <EmployeeDashboard/>
       )}
     </div>
   )

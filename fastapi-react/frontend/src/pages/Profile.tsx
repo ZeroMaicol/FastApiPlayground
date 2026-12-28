@@ -31,15 +31,22 @@ function Profile() {
 
     return (
         <Stack gap={6}>
-        <Box>
-            <Heading size="2xl">
-                Il mio profilo
-            </Heading>
-            <Text color="fg.muted">
-                Gestisci le informazioni del tuo account e aggiorna le tue credenziali.
-            </Text>
-        </Box>
-            <Box mb={6}>
+            <Box>
+                <Heading size="2xl">
+                    Il mio profilo
+                </Heading>
+                <Text color="fg.muted">
+                    Gestisci le informazioni del tuo account e aggiorna le tue credenziali.
+                </Text>
+            </Box>
+            <Box
+                p={5}
+                borderWidth="1px"
+                borderRadius="lg"
+                bg="#252525"
+                color="#f5f5f5"
+                borderColor="#444"
+            >
                 <Heading size="lg" mb={4}>
                     Informazioni account
                 </Heading>
@@ -49,7 +56,7 @@ function Profile() {
                         <Text fontSize="sm" color="fg.muted">
                             ID utente
                         </Text>
-                        <Text fontWeight="medium">
+                        <Text fontWeight="semibold" fontSize="lg">
                             {user?.id}
                         </Text>
                     </Box>
@@ -58,7 +65,7 @@ function Profile() {
                         <Text fontSize="sm" color="fg.muted">
                             Ruolo
                         </Text>
-                        <Text fontWeight="medium">
+                        <Text fontWeight="semibold" fontSize="lg">
                             {user?.role === 'admin' ? 'Amministratore' : 'Dipendente'}
                         </Text>
                     </Box>
