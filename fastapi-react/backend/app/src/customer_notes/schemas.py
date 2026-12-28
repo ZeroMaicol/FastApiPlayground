@@ -1,5 +1,6 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from app.src.users.schemas import UserResponse
 
 class CustomerNoteBase(BaseModel):
     content: str = Field(min_length=1)
@@ -22,6 +23,7 @@ class CustomerNoteResponse(BaseModel):
     content: str
     customer_id: int
     user_id: int | None
+    user: UserResponse | None
     created_at: datetime
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)

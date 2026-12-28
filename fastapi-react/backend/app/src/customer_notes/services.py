@@ -13,6 +13,7 @@ from app.src.customer_notes.exceptions import (
 )
 from app.src.customers.models import Customer
 from app.src.customers.services import get_customer_by_id
+from sqlalchemy.orm import Session, selectinload
 
 def create_customer_note(
         db: Session,
@@ -55,6 +56,7 @@ def get_customer_notes(
 
     notes = db.scalars(
         select(CustomerNote)
+        .options(selectinload(CustomerNote.user))
         .where(CustomerNote.customer_id == customer_id)
         .order_by(CustomerNote.created_at.desc())
     ).all()

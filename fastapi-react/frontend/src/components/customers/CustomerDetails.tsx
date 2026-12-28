@@ -5,7 +5,7 @@ import {
     updateIndividualCustomer,
     updateBusinessCustomer,
 } from '../../services/customerService'
-
+import CustomerNotesDialog from './CustomerNotesDialog'
 import type {
     IndividualCustomerUpdate,
     BusinessCustomerUpdate,
@@ -58,6 +58,7 @@ export default function CustomerDetails({
     )
     const [errorMessage, setErrorMessage] = useState('')
     const [isLoading, setIsLoading] = useState(false)
+    const [isNotesOpen, setIsNotesOpen] = useState(false)
     async function handleUpdateCustomer() {
         setErrorMessage('')
         setIsLoading(true)
@@ -160,7 +161,6 @@ export default function CustomerDetails({
                     </Box>
 
                     <Separator />
-
                     <Box>
                         <Heading size="md" mb={3}>
                             {customer.customer_type === 'individual'
@@ -211,6 +211,7 @@ export default function CustomerDetails({
                             )}
                         </SimpleGrid>
                     </Box>
+                    <Separator />
                     {canEdit && (
                         <Button
                             variant="secondary"
@@ -222,6 +223,20 @@ export default function CustomerDetails({
                             Modifica
                         </Button>
                     )}
+                    <Button
+                        variant="secondary"
+                        onClick={() => setIsNotesOpen(true)}
+                    >
+                        Note e attività
+                    </Button>
+                    <CustomerNotesDialog
+                        customerId={customer.id}
+                        userId={user!.id}
+                        userRole={user!.role}
+                        assignedUserId={customer.assigned_user_id}
+                        open={isNotesOpen}
+                        onClose={() => setIsNotesOpen(false)}
+                    />
                 </>
             ) : (
                 <Stack gap={4}>
