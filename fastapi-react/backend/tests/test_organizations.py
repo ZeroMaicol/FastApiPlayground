@@ -70,7 +70,7 @@ def test_employee_cannot_update_organization(employee_client, data):
 
     assert response.status_code == 403
 
-def test_admin_cannot_use_existing_organization_name(
+def test_admin_can_use_existing_organization_name(
     client,
     data,
     db_session
@@ -84,11 +84,11 @@ def test_admin_cannot_use_existing_organization_name(
         json={"name": "Second Organization"}
     )
 
-    assert response.status_code == 409
-    assert "Esiste già" in response.json()["detail"]
+    assert response.status_code == 200
+    assert response.json()["name"] == "Second Organization"
 
     organization = db_session.get(Organization, 1)
-    assert organization.name == "Test Organization"
+    assert organization.name == "Second Organization"
 
 def test_admin_cannot_update_organization_with_empty_name(client, data):
     response = client.patch(

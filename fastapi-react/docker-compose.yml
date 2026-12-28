@@ -32,6 +32,17 @@ services:
       JWT_ALGORITHM: ${JWT_ALGORITHM}
       CSRF_SECRET: ${CSRF_SECRET}
       FRONTEND_URL: ${FRONTEND_URL}
+    develop:
+      watch:
+        - action: sync
+          path: ./backend/app
+          target: /app/app
+          initial_sync: true
+          ignore:
+            - __pycache__/
+            - "*.pyc"
+        - action: rebuild
+          path: ./backend/requirements.txt
     ports:
       - "8000:8000"
   frontend:

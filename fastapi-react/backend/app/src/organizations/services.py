@@ -37,7 +37,6 @@ def update_organization(db: Session, organization_id: int, organization_name: st
         ).first()
         if organization is None:
             return None
-        _check_existing_name(db, organization_name, organization_id)
         organization.name = organization_name
         db.commit()
         db.refresh(organization)

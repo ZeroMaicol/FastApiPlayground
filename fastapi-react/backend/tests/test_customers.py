@@ -292,6 +292,7 @@ def test_update_individual_with_same_mail(db_session, data):
     )
 
     update_data = IndividualCustomerUpdate(
+        customer_type="individual",
         email="update@mail.it",
         phone="123123123",
         address="via a",
@@ -337,6 +338,7 @@ def test_update_individual_with_existing_mail(db_session, data):
     )
 
     update_data = IndividualCustomerUpdate(
+        customer_type="individual",
         email="first@mail.it",
         phone="123123123",
         address="via a",
@@ -365,6 +367,7 @@ def test_update_individual_with_same_tax(db_session, data):
     )
 
     update_data = IndividualCustomerUpdate(
+        customer_type="individual",
         email="update@mail.it",
         phone="123123123",
         address="via a",
@@ -408,6 +411,7 @@ def test_update_individual_with_existing_tax(db_session, data):
     )
 
     update_data = IndividualCustomerUpdate(
+        customer_type="individual",
         email="second@mail.it",
         phone="123123123",
         address="via a",
@@ -443,6 +447,7 @@ def test_update_business_with_same_vat(db_session, data):
     )
 
     update_data = BusinessCustomerUpdate(
+        customer_type="business",
         business_name="CHANGE",
         vat_number="samevat",
         pec="acme@pec.it",
@@ -481,6 +486,7 @@ def test_update_business_with_existing_vat(db_session, data):
     )
 
     update_data = BusinessCustomerUpdate(
+        customer_type="business",
         business_name="CHANGE",
         vat_number="samevat",
         pec="acme@pec.it",
@@ -661,6 +667,7 @@ def test_organization_cannot_update_other_organization_customer(db_session, data
     )
 
     update_data = IndividualCustomerUpdate(
+        customer_type="individual",
         email="modified@other.it",
         phone="3331234567",
         address="Via Roma 10",
@@ -775,6 +782,7 @@ def test_update_customer_route(client):
     response = client.put(
         f"/customers/{customer_id}",
         json={
+            "customer_type": "individual",
             "email": "mario.rossi@example.com",
             "phone": "987654321",
             "address": "Via Milano 2",
@@ -828,6 +836,7 @@ def test_cannot_update_customer_from_another_organization(client, db_session):
         response = client.put(
             f"/customers/{customer.id}",
             json={
+                "customer_type": "individual",
                 "email": "modified@example.com",
                 "phone": "123456789",
                 "address": "Via Roma 1",
@@ -1384,7 +1393,7 @@ def test_admin_can_get_customer_without_assigned_user(client, db_session):
     assert data["assigned_user_id"] is None
     assert data["assigned_user"] is None
 
-def test_employee_can_only_see_assigned_customers(employee_client, db_session):
+def test_employee_can_see_all_organization_customers(employee_client, db_session):
     employee = User(
         id=2,
         email="employee@example.com",
@@ -1460,7 +1469,7 @@ def test_employee_can_only_see_assigned_customers(employee_client, db_session):
     assert response.status_code == 200
     data = response.json()
 
-    assert len(data) == 1
+    assert len(data) == 3
     assert data[0]["email"] == "assigned@example.com"
     assert data[0]["assigned_user_id"] == 2
 
@@ -1642,6 +1651,7 @@ def test_employee_can_update_assigned_customer(db_session, data):
     db_session.commit()
 
     update_data = IndividualCustomerUpdate(
+        customer_type="individual",
         first_name="Luigi",
         last_name="Verdi",
         tax_code="RSSMRA80A01H501U",
@@ -1700,6 +1710,7 @@ def test_employee_cannot_update_customer_assigned_to_another_employee_service(db
     db_session.commit()
 
     update_data = IndividualCustomerUpdate(
+        customer_type="individual",
         first_name="Luigi",
         last_name="Verdi",
         tax_code="RSSMRA80A01H501U",
@@ -1748,6 +1759,7 @@ def test_employee_cannot_update_unassigned_customer(db_session, data):
     )
 
     update_data = IndividualCustomerUpdate(
+        customer_type="individual",
         first_name="Luigi",
         last_name="Verdi",
         tax_code="RSSMRA80A01H501U",
@@ -1813,6 +1825,7 @@ def test_employee_cannot_update_customer_assigned_to_another_employee_route(empl
     response = employee_client.put(
         "/customers/1",
         json={
+            "customer_type": "individual",
             "first_name": "Luigi",
             "last_name": "Verdi",
             "tax_code": "RSSMRA80A01H501U",
@@ -1857,6 +1870,7 @@ def test_employee_cannot_update_unassigned_customer_route(employee_client, db_se
     response = employee_client.put(
         "/customers/1",
         json={
+            "customer_type": "individual",
             "first_name": "Luigi",
             "last_name": "Verdi",
             "tax_code": "RSSMRA80A01H501U",
@@ -1902,6 +1916,7 @@ def test_employee_can_update_assigned_customer_route(employee_client, db_session
     response = employee_client.put(
         "/customers/1",
         json={
+            "customer_type": "individual",
             "first_name": "Luigi",
             "last_name": "Verdi",
             "tax_code": "RSSMRA80A01H501U",
@@ -1948,6 +1963,7 @@ def test_admin_can_update_customer_assigned_to_employee_route(client, db_session
     response = client.put(
         "/customers/1",
         json={
+            "customer_type": "individual",
             "first_name": "Luigi",
             "last_name": "Verdi",
             "tax_code": "RSSMRA80A01H501U",
@@ -1987,6 +2003,7 @@ def test_admin_cannot_update_customer_from_another_organization_route(
     response = client.put(
         "/customers/1",
         json={
+            "customer_type": "individual",
             "first_name": "Luigi",
             "last_name": "Verdi",
             "tax_code": "RSSMRA80A01H501U",
@@ -2004,6 +2021,7 @@ def test_admin_cannot_update_customer_from_another_organization_route(
 
 def test_admin_cannot_update_nonexistent_customer_route(client):
     response = client.put("/customers/999", json={
+        "customer_type": "individual",
         "first_name": "Luigi",
         "last_name": "Verdi",
         "tax_code": "RSSMRA80A01H501U",
@@ -2043,6 +2061,7 @@ def test_employee_cannot_update_customer_from_another_organization_route(
     db_session.commit()
 
     response = employee_client.put("/customers/1", json={
+        "customer_type": "individual",
         "first_name": "Luigi",
         "last_name": "Verdi",
         "tax_code": "RSSMRA80A01H501U",
@@ -2057,6 +2076,7 @@ def test_employee_cannot_update_customer_from_another_organization_route(
 
 def test_employee_cannot_update_nonexistent_customer_route(employee_client):
     response = employee_client.put("/customers/999", json={
+        "customer_type": "individual",
         "first_name": "Luigi",
         "last_name": "Verdi",
         "tax_code": "RSSMRA80A01H501U",
@@ -2096,6 +2116,7 @@ def test_employee_can_update_assigned_business_customer_route(
     db_session.commit()
 
     response = employee_client.put("/customers/1", json={
+        "customer_type": "business",
         "business_name": "Acme Italia S.r.l.",
         "vat_number": "12345678901",
         "email": "azienda@example.com",
@@ -2129,6 +2150,7 @@ def test_admin_can_update_unassigned_business_customer_route(client, db_session)
     db_session.commit()
 
     response = client.put("/customers/1", json={
+        "customer_type": "business",
         "business_name": "Acme Italia S.r.l.",
         "vat_number": "12345678901",
         "email": "azienda@example.com",
@@ -2172,6 +2194,7 @@ def test_update_customer_with_existing_email_route(client, db_session):
     db_session.commit()
 
     response = client.put("/customers/2", json={
+        "customer_type": "individual",
         "first_name": "Luigi",
         "last_name": "Verdi",
         "tax_code": "VRDLGU80A01H501X",
