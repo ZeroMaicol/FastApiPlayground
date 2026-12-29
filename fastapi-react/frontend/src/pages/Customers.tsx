@@ -1,5 +1,6 @@
 import { useCustomers } from '../hooks/useCustomers'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
     Dialog,
     Portal,
@@ -24,10 +25,19 @@ import { useAuth } from '../context/AuthContext'
 
 function Customers() {
     const { user } = useAuth()
+    const location = useLocation()
     const [customerType, setCustomerType] = useState<'individual' | 'business'>('individual')
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
-    const [customerFilter, setCustomerFilter] = useState<'all' | 'mine' | 'unassigned'>('all')
+    const [assignmentFilter, setAssignmentFilter] = useState<
+        'all' | 'assigned' | 'unassigned' | 'mine'
+    >('all')
+
+    const [typeFilter, setTypeFilter] = useState<
+        'all' | 'individual' | 'business'
+    >('all')
+    const navigate = useNavigate()
+
     const {
         customers,
         setCustomers,
@@ -35,13 +45,54 @@ function Customers() {
         customersLoaded,
         handleCustomerAssigned: assignCustomerInList,
     } = useCustomers()
+
+    useEffect(() => {
+        const navigationState = location.state as {
+            customerId?: number
+            assignmentFilter?: 'all' | 'assigned' | 'unassigned' | 'mine'
+            typeFilter?: 'all' | 'individual' | 'business'
+        } | null
+
+        if (!navigationState) return
+
+        if (navigationState.assignmentFilter) {
+            setAssignmentFilter(navigationState.assignmentFilter)
+        }
+
+        if (navigationState.typeFilter) {
+            setTypeFilter(navigationState.typeFilter)
+        }
+
+        if (navigationState.customerId) {
+            if (!customersLoaded) return
+
+            const customer = customers.find(
+                customer => customer.id === navigationState.customerId
+            )
+
+            if (customer) {
+                setSelectedCustomer(customer)
+            }
+        }
+
+        navigate(location.pathname, {
+            replace: true,
+            state: null
+        })
+    }, [location.state, location.pathname, navigate, customers, customersLoaded])
+
     const [searchTerm, setSearchTerm] = useState('')
 
     const filteredCustomers = customers.filter((customer) => {
-        const matchesFilter =
-            customerFilter === 'all' ||
-            (customerFilter === 'mine' && customer.assigned_user_id === user?.id) ||
-            (customerFilter === 'unassigned' && customer.assigned_user_id === null)
+        const matchesAssignment =
+            assignmentFilter === 'all' ||
+            (assignmentFilter === 'assigned' && customer.assigned_user_id !== null) ||
+            (assignmentFilter === 'unassigned' && customer.assigned_user_id === null) ||
+            (assignmentFilter === 'mine' && customer.assigned_user_id === user?.id)
+
+        const matchesType =
+            typeFilter === 'all' ||
+            customer.customer_type === typeFilter
 
         const search = searchTerm.toLowerCase().trim()
 
@@ -59,7 +110,7 @@ function Customers() {
                     customer.vat_number.toLowerCase().includes(search)
                 )
 
-        return matchesFilter && matchesSearch
+        return matchesAssignment && matchesType && matchesSearch
     })
 
     const filteredIndividualCustomers = filteredCustomers.filter(
@@ -118,18 +169,33 @@ function Customers() {
                 <p>Impossibile caricare i clienti.</p>
             )}
             <SegmentGroup.Root
-                value={customerFilter}
+                value={assignmentFilter}
                 onValueChange={(details) =>
-                    setCustomerFilter(details.value as 'all' | 'mine' | 'unassigned')
+                    setAssignmentFilter(details.value as typeof assignmentFilter)
                 }
             >
                 <SegmentGroup.Items
                     items={[
                         { label: 'Tutti', value: 'all' },
+                        { label: 'Assegnati', value: 'assigned' },
                         { label: 'Assegnati a me', value: 'mine' },
                         ...(user?.role === 'admin'
                             ? [{ label: 'Non assegnati', value: 'unassigned' }]
                             : []),
+                    ]}
+                />
+            </SegmentGroup.Root>
+            <SegmentGroup.Root
+                value={typeFilter}
+                onValueChange={(details) =>
+                    setTypeFilter(details.value as typeof typeFilter)
+                }
+            >
+                <SegmentGroup.Items
+                    items={[
+                        { label: 'Tutti', value: 'all' },
+                        { label: 'Persone fisiche', value: 'individual' },
+                        { label: 'Aziende', value: 'business' },
                     ]}
                 />
             </SegmentGroup.Root>
