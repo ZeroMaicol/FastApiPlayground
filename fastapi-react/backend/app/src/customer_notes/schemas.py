@@ -1,6 +1,10 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.src.users.schemas import UserResponse
+from app.src.customers.schemas import (
+    IndividualCustomerResponse,
+    BusinessCustomerResponse,
+)
 
 class CustomerNoteBase(BaseModel):
     content: str = Field(min_length=1)
@@ -27,3 +31,10 @@ class CustomerNoteResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+class RecentCustomerNoteResponse(CustomerNoteResponse):
+    customer: IndividualCustomerResponse | BusinessCustomerResponse
+
+class CustomerNoteStatistics(BaseModel):
+    notes_today: int
+    notes_last_7_days: int
