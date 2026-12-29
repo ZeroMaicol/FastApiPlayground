@@ -108,3 +108,7 @@ export async function assignCustomer(
     )
     return response.data
 }
+
+export async function deleteCustomer(customerId: number): Promise<void> {
+    await api.delete(`/customers/${customerId}`)
+}

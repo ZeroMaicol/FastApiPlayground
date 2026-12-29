@@ -137,6 +137,14 @@ function Customers() {
         )
         setSelectedCustomer(updatedCustomer)
     }
+
+    function handleCustomerDeleted(customerId: number) {
+        setCustomers(prevCustomers =>
+            prevCustomers.filter(customer => customer.id !== customerId)
+        )
+        setSelectedCustomer(null)
+    }
+
     async function handleCustomerAssigned(
         customerId: number,
         userId: number | null
@@ -436,6 +444,7 @@ function Customers() {
                                         customer={selectedCustomer}
                                         onCustomerUpdated={handleCustomerUpdated}
                                         onCustomerAssigned={handleCustomerAssigned}
+                                        onCustomerDeleted={handleCustomerDeleted}
                                     />
                                 )}
                             </Dialog.Body>

@@ -162,7 +162,7 @@ export default function CustomerNotes({
                         <Text color="red.400">{errorMessage}</Text>
                     )}
 
-                    {!isLoading && !errorMessage && notes.length > 0 && (
+                    {!isLoading && notes.length > 0 && (
                         <Stack gap={3}>
                             {notes.map((note) => (
                                 <Box

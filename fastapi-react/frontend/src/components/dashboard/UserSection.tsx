@@ -7,7 +7,7 @@ import CustomerDetails from '../customers/CustomerDetails'
 import { assignCustomer } from '../../services/customerService'
 
 
-type UserSectionProps = {
+export type UserSectionProps = {
   users: User[]
   customers: Customer[]
   setCustomers: React.Dispatch<React.SetStateAction<Customer[]>>
@@ -88,6 +88,12 @@ export default function UserSection({
       )
     )
     setSelectedCustomer(updatedCustomer)
+  }
+  function handleCustomerDeleted(customerId: number) {
+    setCustomers(prevCustomers =>
+      prevCustomers.filter(customer => customer.id !== customerId)
+    )
+    setSelectedCustomer(null)
   }
   async function handleCustomerAssigned(
     customerId: number,
@@ -350,6 +356,7 @@ export default function UserSection({
                     customer={selectedCustomer}
                     onCustomerUpdated={handleCustomerUpdated}
                     onCustomerAssigned={handleCustomerAssigned}
+                    onCustomerDeleted={handleCustomerDeleted}
                   />
                 )}
               </Dialog.Body>

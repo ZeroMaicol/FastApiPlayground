@@ -1,9 +1,10 @@
 import type { Customer } from '../../services/customerService'
-import { Box, Heading, Text, Separator, Stack, Button, Input, HStack, SimpleGrid, } from '@chakra-ui/react'
+import { Box, Heading, Text, Separator, Stack, Button, Input, HStack, SimpleGrid, Dialog, Portal } from '@chakra-ui/react'
 import { useState } from 'react'
 import {
     updateIndividualCustomer,
     updateBusinessCustomer,
+    deleteCustomer
 } from '../../services/customerService'
 import CustomerNotesDialog from './CustomerNotesDialog'
 import type {
@@ -21,12 +22,14 @@ type CustomerDetailsProps = {
         customerId: number,
         userId: number | null
     ) => Promise<Customer>
+    onCustomerDeleted: (customerId: number) => void
 }
 
 export default function CustomerDetails({
     customer,
     onCustomerUpdated,
-    onCustomerAssigned
+    onCustomerAssigned,
+    onCustomerDeleted,
 }: CustomerDetailsProps) {
     const { user } = useAuth()
     const canEdit = user?.role === 'admin' || (user?.role === 'employee' && customer.assigned_user_id === user.id)
@@ -34,6 +37,7 @@ export default function CustomerDetails({
     const [email, setEmail] = useState(customer.email)
     const [phone, setPhone] = useState(customer.phone ?? '')
     const [address, setAddress] = useState(customer.address ?? '')
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
     const [firstName, setFirstName] = useState(
         customer.customer_type === 'individual' ? customer.first_name : ''
     )
@@ -108,6 +112,28 @@ export default function CustomerDetails({
                 } else {
                     setErrorMessage('Errore durante la modifica del cliente.')
                 }
+            } else {
+                setErrorMessage('Si è verificato un errore imprevisto.')
+            }
+        } finally {
+            setIsLoading(false)
+        }
+    }
+    async function handleDeleteCustomer() {
+        setErrorMessage('')
+        setIsLoading(true)
+
+        try {
+            await deleteCustomer(customer.id)
+            onCustomerDeleted(customer.id)
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                const detail = error.response?.data?.detail
+                setErrorMessage(
+                    typeof detail === 'string'
+                        ? detail
+                        : 'Errore durante l’eliminazione del cliente.'
+                )
             } else {
                 setErrorMessage('Si è verificato un errore imprevisto.')
             }
@@ -221,6 +247,14 @@ export default function CustomerDetails({
                             }}
                         >
                             Modifica
+                        </Button>
+                    )}
+                    {user?.role === 'admin' && (
+                        <Button
+                            variant="danger"
+                            onClick={() => setIsDeleteDialogOpen(true)}
+                        >
+                            Elimina cliente
                         </Button>
                     )}
                     <Button
@@ -367,6 +401,54 @@ export default function CustomerDetails({
                     </HStack>
                 </Stack>
             )}
+            <Dialog.Root
+                open={isDeleteDialogOpen}
+                onOpenChange={(e) => {
+                    if (!e.open) setIsDeleteDialogOpen(false)
+                }}
+            >
+                <Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                        <Dialog.Content>
+                            <Dialog.Header>
+                                <Dialog.Title>Elimina cliente</Dialog.Title>
+                            </Dialog.Header>
+
+                            <Dialog.Body>
+                                <Text>
+                                    Sei sicuro di voler eliminare questo cliente?
+                                    L'operazione non può essere annullata.
+                                </Text>
+
+                                {errorMessage && (
+                                    <Text color="red.400" mt={3}>
+                                        {errorMessage}
+                                    </Text>
+                                )}
+                            </Dialog.Body>
+
+                            <Dialog.Footer>
+                                <Button
+                                    variant="secondary"
+                                    onClick={() => setIsDeleteDialogOpen(false)}
+                                    disabled={isLoading}
+                                >
+                                    Annulla
+                                </Button>
+
+                                <Button
+                                    colorPalette="red"
+                                    onClick={handleDeleteCustomer}
+                                    loading={isLoading}
+                                >
+                                    Conferma eliminazione
+                                </Button>
+                            </Dialog.Footer>
+                        </Dialog.Content>
+                    </Dialog.Positioner>
+                </Portal>
+            </Dialog.Root>
         </Stack>
     )
 }

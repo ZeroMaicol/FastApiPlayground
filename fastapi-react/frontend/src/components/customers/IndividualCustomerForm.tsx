@@ -11,7 +11,8 @@ import {
     Text,
     Box,
     Input,
-    SimpleGrid
+    SimpleGrid,
+    Field,
 } from '@chakra-ui/react'
 
 type IndividualCustomerFormProps = {
@@ -86,76 +87,82 @@ export default function IndividualCustomerForm({ onCustomerCreated }: Individual
                 <Stack gap={4}>
                     <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
                         <Box>
-                            <Text mb={1} fontSize="sm" fontWeight="medium">
-                                Nome
-                            </Text>
-                            <Input
-                                id="firstName"
-                                value={firstName}
-                                onChange={(e) => setFirstName(e.target.value)}
-                                required
-                            />
+                            <Field.Root>
+                                <Field.Label htmlFor="firstName">Nome</Field.Label>
+                                <Input
+                                    id="firstName"
+                                    value={firstName}
+                                    onChange={(e) => setFirstName(e.target.value)}
+                                    required
+                                    autoComplete="given-name"
+                                />
+                            </Field.Root>
                         </Box>
 
                         <Box>
-                            <Text mb={1} fontSize="sm" fontWeight="medium">
-                                Cognome
-                            </Text>
-                            <Input
-                                id="lastName"
-                                value={lastName}
-                                onChange={(e) => setLastName(e.target.value)}
-                                required
-                            />
+                            <Field.Root>
+                                <Field.Label htmlFor="lastName">Cognome</Field.Label>
+                                <Input
+                                    id="lastName"
+                                    value={lastName}
+                                    onChange={(e) => setLastName(e.target.value)}
+                                    required
+                                    autoComplete="family-name"
+                                />
+                            </Field.Root>
                         </Box>
 
                         <Box>
-                            <Text mb={1} fontSize="sm" fontWeight="medium">
-                                Codice fiscale
-                            </Text>
-                            <Input
-                                id="taxCode"
-                                value={taxCode}
-                                maxLength={16}
-                                onChange={(e) => setTaxCode(e.target.value)}
-                                required
-                            />
+                            <Field.Root>
+                                <Field.Label htmlFor="taxCode">Codice Fiscale</Field.Label>
+                                <Input
+                                    id="taxCode"
+                                    value={taxCode}
+                                    maxLength={16}
+                                    onChange={(e) => setTaxCode(e.target.value)}
+                                    required
+                                    autoComplete="off"
+                                />
+                            </Field.Root>
                         </Box>
 
                         <Box>
-                            <Text mb={1} fontSize="sm" fontWeight="medium">
-                                Email
-                            </Text>
-                            <Input
-                                id="email"
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                required
-                            />
+                            <Field.Root>
+                                <Field.Label htmlFor="email">Email</Field.Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    value={email}
+                                    autoComplete="email"
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    required
+                                />
+                            </Field.Root>
                         </Box>
 
                         <Box>
-                            <Text mb={1} fontSize="sm" fontWeight="medium">
-                                Telefono
-                            </Text>
-                            <Input
-                                id="phone"
-                                type="tel"
-                                value={phone}
-                                onChange={(e) => setPhone(e.target.value)}
-                            />
+                            <Field.Root>
+                                <Field.Label htmlFor="phone">Telefono</Field.Label>
+                                <Input
+                                    id="phone"
+                                    type="tel"
+                                    value={phone}
+                                    autoComplete="tel"
+                                    onChange={(e) => setPhone(e.target.value)}
+                                />
+                            </Field.Root>
                         </Box>
 
                         <Box>
-                            <Text mb={1} fontSize="sm" fontWeight="medium">
-                                Indirizzo
-                            </Text>
-                            <Input
-                                id="address"
-                                value={address}
-                                onChange={(e) => setAddress(e.target.value)}
-                            />
+                            <Field.Root>
+                                <Field.Label htmlFor="address">Indirizzo</Field.Label>
+                                <Input
+                                    id="address"
+                                    autoComplete="street-address"
+                                    value={address}
+                                    onChange={(e) => setAddress(e.target.value)}
+                                />
+                            </Field.Root>
                         </Box>
                     </SimpleGrid>
 
