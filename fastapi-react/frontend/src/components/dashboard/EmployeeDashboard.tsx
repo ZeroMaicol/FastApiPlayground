@@ -50,7 +50,7 @@ function EmployeeDashboard() {
                         borderColor="#444"
                         cursor="pointer"
                         onClick={() => navigate('/customers', {
-                            state: { customerFilter: 'mine' }
+                            state: { assignmentFilter: 'mine' }
                         })}
                     >
                         <Text color="fg.muted" fontSize="sm">
@@ -71,7 +71,7 @@ function EmployeeDashboard() {
                         borderColor="#444"
                         cursor="pointer"
                         onClick={() => navigate('/customers', {
-                            state: { customerFilter: 'individual' }
+                            state: { typeFilter: 'individual', assignmentFilter: 'mine' }
                         })}
                     >
                         <Text color="fg.muted" fontSize="sm">
@@ -92,7 +92,7 @@ function EmployeeDashboard() {
                         borderColor="#444"
                         cursor="pointer"
                         onClick={() => navigate('/customers', {
-                            state: { customerFilter: 'business' }
+                            state: { typeFilter: 'business', assignmentFilter: 'mine' }
                         })}
                     >
                         <Text color="fg.muted" fontSize="sm">
