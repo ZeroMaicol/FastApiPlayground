@@ -77,12 +77,10 @@ export default function CustomerAssignment({
             {usersLoading ? (
                 <Text>Caricamento utenti...</Text>
             ) : (
-                <NativeSelect.Root colorPalette="blue" width="100%">
+                <NativeSelect.Root width="100%">
                     <NativeSelect.Field
                         value={selectedUserId}
                         onChange={(e) => setSelectedUserId(e.target.value)}
-                        bg="bg"
-                        color="fg"
                     >
                         <option value="">Nessuna assegnazione</option>
 

@@ -2,7 +2,7 @@ import type { SubmitEvent } from 'react'
 import type { User } from '../../services/userService'
 import type { Customer } from '../../services/customerService'
 import { useState } from 'react'
-import { Dialog, Portal, Button, Text, Stack, Box, Badge, SimpleGrid, Input, Table } from '@chakra-ui/react'
+import { Dialog, Portal, Button, Text, Stack, Box, Badge, SimpleGrid, Input, Table, HStack } from '@chakra-ui/react'
 import CustomerDetails from '../customers/CustomerDetails'
 import { assignCustomer } from '../../services/customerService'
 
@@ -74,6 +74,8 @@ export default function UserSection({
 }: UserSectionProps) {
   const [selectedEmployee, setSelectedEmployee] = useState<User | null>(null)
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
+  const [employeeToDelete, setEmployeeToDelete] = useState<User | null>(null)
+
   const employeeCustomers = (userId: number) =>
     customers.filter(customer => customer.assigned_user_id === userId).length
   const selectedEmployeeCustomers = customers.filter(
@@ -305,7 +307,7 @@ export default function UserSection({
                   )}</Table.Cell>
                   <Table.Cell>
                     {item.role === 'employee' && (
-                      <>
+                      <HStack gap={2}>
                         <Button
                           size="sm"
                           variant="secondary"
@@ -322,12 +324,12 @@ export default function UserSection({
                         <Button
                           size="sm"
                           variant="danger"
-                          onClick={() => onDeleteEmployee(item.id)}
+                          onClick={() => setEmployeeToDelete(item)}
                           disabled={deleteEmployeeLoading === item.id}
                         >
                           {deleteEmployeeLoading === item.id ? 'Eliminazione...' : 'Elimina'}
                         </Button>
-                      </>
+                      </HStack>
                     )}
                   </Table.Cell>
                 </Table.Row>
@@ -336,6 +338,61 @@ export default function UserSection({
           </Table.Root>
         </Stack>
       </Box>
+      <Dialog.Root
+        role="alertdialog"
+        open={employeeToDelete !== null}
+        onOpenChange={(details) => {
+          if (!details.open) {
+            setEmployeeToDelete(null)
+          }
+        }}
+      >
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content>
+              <Dialog.Header>
+                <Dialog.Title>
+                  Elimina dipendente
+                </Dialog.Title>
+              </Dialog.Header>
+
+              <Dialog.Body>
+                <Text>
+                  Sei sicuro di voler eliminare il dipendente{' '}
+                  <strong>{employeeToDelete?.email}</strong>?
+                  Questa operazione non può essere annullata.
+                </Text>
+              </Dialog.Body>
+
+              <Dialog.Footer>
+                <Button
+                  variant="secondary"
+                  onClick={() => setEmployeeToDelete(null)}
+                >
+                  Annulla
+                </Button>
+
+                <Button
+                  variant="danger"
+                  disabled={
+                    employeeToDelete !== null &&
+                    deleteEmployeeLoading === employeeToDelete.id
+                  }
+                  onClick={() => {
+                    if (!employeeToDelete) return
+
+                    onDeleteEmployee(employeeToDelete.id)
+                    setEmployeeToDelete(null)
+                  }}
+                >
+                  Conferma eliminazione
+                </Button>
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
       <Dialog.Root
         open={selectedCustomer !== null}
         onOpenChange={(e) => {

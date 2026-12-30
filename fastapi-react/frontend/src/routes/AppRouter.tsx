@@ -6,6 +6,7 @@ import ProtectedRoute from './ProtectedRoute'
 import Customers from '../pages/Customers'
 import Profile from '../pages/Profile'
 import MainLayout from '../components/layout/MainLayout'
+import Tasks from '../pages/Tasks'
 
 function AppRouter() {
   return (
@@ -20,6 +21,7 @@ function AppRouter() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/customers" element={<Customers />} />
+          <Route path="/tasks" element={<Tasks />} />
         </Route>
       </Route>
 
