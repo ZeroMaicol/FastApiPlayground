@@ -5,6 +5,7 @@ import { vi } from 'vitest'
 import { renderWithChakra } from '../utils/renderWithChakra'
 import Register from '../../src/pages/Register'
 import { registerUser } from '../../src/services/authService'
+import { fireEvent } from '@testing-library/react'
 
 vi.mock('../../src/services/authService', () => ({
     registerUser: vi.fn(),
@@ -104,11 +105,13 @@ describe('Register', () => {
         const user = userEvent.setup()
         renderRegister()
 
-        const longPassword = 'A'.repeat(129)
-
         await user.type(document.getElementById('email')!, 'admin@test.it')
-        await user.type(document.getElementById('password')!, longPassword)
-        await user.type(document.getElementById('confirmPassword')!, longPassword)
+        fireEvent.change(document.getElementById('password')!, {
+            target: { value: 'A'.repeat(129) },
+        })
+        fireEvent.change(document.getElementById('confirmPassword')!, {
+            target: { value: 'A'.repeat(129) },
+        })
         await user.type(document.getElementById('organizationName')!, 'Azienda Test')
 
         await user.click(screen.getByRole('button', { name: 'Registrati' }))
@@ -126,10 +129,21 @@ describe('Register', () => {
 
         vi.mocked(registerUser).mockResolvedValue(undefined)
 
-        await user.type(document.getElementById('email')!, 'admin@test.it')
-        await user.type(document.getElementById('password')!, 'Password123!')
-        await user.type(document.getElementById('confirmPassword')!, 'Password123!')
-        await user.type(document.getElementById('organizationName')!, 'Azienda Test')
+        fireEvent.change(document.getElementById('email')!, {
+            target: { value: 'admin@test.it' },
+        })
+
+        fireEvent.change(document.getElementById('password')!, {
+            target: { value: 'Password123!' },
+        })
+
+        fireEvent.change(document.getElementById('confirmPassword')!, {
+            target: { value: 'Password123!' },
+        })
+
+        fireEvent.change(document.getElementById('organizationName')!, {
+            target: { value: 'Azienda Test' },
+        })
 
         await user.click(screen.getByRole('button', { name: 'Registrati' }))
 

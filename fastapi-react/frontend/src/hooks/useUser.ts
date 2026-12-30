@@ -160,12 +160,6 @@ export function useUser(isAdmin: boolean) {
     }
 
     async function handleDeleteEmployee(userId: number) {
-        const confirmed = window.confirm(
-            'Sei sicuro di voler eliminare questo dipendente?'
-        )
-
-        if (!confirmed) return
-
         setDeleteEmployeeError('')
         setDeleteEmployeeLoading(userId)
 

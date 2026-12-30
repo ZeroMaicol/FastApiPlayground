@@ -14,6 +14,8 @@ from app.core.dependencies import get_current_user
 from app.src.users.models import User
 from sqlalchemy import event
 
+ORGANIZATION_ID = 1
+
 class CsrfTestClient(TestClient):
     def request(self, method, url, **kwargs):
         unsafe_methods = {"POST", "PUT", "PATCH", "DELETE"}
@@ -104,7 +106,28 @@ def data(db_session):
     organization = Organization(id=1, name="Test Organization")
     db_session.add(organization)
     db_session.commit()
+    
+def create_test_user(
+    db_session,
+    email,
+    role,
+    organization_id=ORGANIZATION_ID,
+):
+    existing_user = db_session.query(User).filter_by(email=email).first()
 
+    if existing_user:
+        return existing_user
+
+    user = User(
+        email=email,
+        password_hash="hashed",
+        organization_id=organization_id,
+        role=role,
+    )
+    db_session.add(user)
+    db_session.flush()
+    return user
+    
 @pytest.fixture
 def anonymous_client():
     app.dependency_overrides.clear()

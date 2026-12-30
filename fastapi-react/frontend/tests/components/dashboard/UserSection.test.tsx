@@ -193,6 +193,14 @@ describe('UserSection', () => {
 
         await user.click(deleteButtons[0])
 
+        expect(
+            screen.getByText('Elimina dipendente')
+        ).toBeInTheDocument()
+
+        await user.click(
+            screen.getByRole('button', { name: 'Conferma eliminazione' })
+        )
+
         expect(props.onDeleteEmployee).toHaveBeenCalledWith(2)
     })
 

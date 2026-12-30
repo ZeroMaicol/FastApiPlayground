@@ -44,6 +44,18 @@ function Navbar() {
                             Customers
                         </NavLink>
                     </Link>
+                    <Link asChild color="gray.300" _hover={{ color: 'white' }}>
+                        <NavLink
+                            to="/tasks"
+                            style={({ isActive }) => ({
+                                color: isActive ? '#ffffff' : '#a0aec0',
+                                fontWeight: isActive ? '600' : '400',
+                                textDecoration: 'none',
+                            })}
+                        >
+                            Tasks
+                        </NavLink>
+                    </Link>
                     <Menu.Root>
                         <Menu.Trigger asChild>
                             <Button variant="secondary">
