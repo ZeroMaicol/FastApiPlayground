@@ -3,11 +3,19 @@ import OrganizationSection from '../components/dashboard/OrganizationSection'
 import UserSection from '../components/dashboard/UserSection'
 import { useOrganization } from '../hooks/useOrganization'
 import { useUser } from '../hooks/useUser'
-import { Box, Text, Heading } from '@chakra-ui/react'
+import { Box, Text, Heading, VStack } from '@chakra-ui/react'
 import EmployeeDashboard from '../components/dashboard/EmployeeDashboard'
+import DashboardSummary from '../components/dashboard/DashboardSummary'
+import { useDashboard } from '../hooks/useDashboard'
 
 function Dashboard() {
   const { user } = useAuth()
+  const {
+    summary,
+    loading: dashboardLoading,
+    error: dashboardError,
+    loadSummary,
+  } = useDashboard()
   const {
     users,
     customers,
@@ -53,18 +61,36 @@ function Dashboard() {
   const usersLoading = !usersLoaded && !usersError
 
   return (
-    <div>
+    <VStack
+      align="stretch"
+      gap={{ base: 4, md: 6 }}
+      width="100%"
+      minW="0"
+    >
       {user && (
-        <Box mb={6}>
-          <Heading size="xl">
+        <Box>
+          <Heading
+            size={{ base: 'lg', md: 'xl' }}
+            overflowWrap="anywhere"
+          >
             Benvenuto, {user.email}
           </Heading>
-          <Text color="fg.muted">
+          <Text color="fg.muted" fontSize={{ base: 'sm', md: 'md' }}>
             Ecco una panoramica della tua attività.
           </Text>
         </Box>
       )}
-      <Box mt={6}>
+
+      <Box width="100%" minW="0">
+        <DashboardSummary
+          summary={summary}
+          loading={dashboardLoading}
+          error={dashboardError}
+          onRetry={loadSummary}
+        />
+      </Box>
+
+      <Box width="100%" minW="0">
         {organizationLoading && <p>Caricamento organizzazione...</p>}
         {organizationError && (
           <p>Impossibile caricare i dati dell'organizzazione.</p>
@@ -82,7 +108,8 @@ function Dashboard() {
           />
         )}
       </Box>
-      <Box mt={6}>
+
+      <Box width="100%" minW="0">
         {user?.role === 'admin' && (
           <UserSection
             users={users}
@@ -117,10 +144,13 @@ function Dashboard() {
           />
         )}
       </Box>
+
       {user?.role === 'employee' && (
-        <EmployeeDashboard/>
+        <Box width="100%" minW="0">
+          <EmployeeDashboard />
+        </Box>
       )}
-    </div>
+    </VStack>
   )
 }
 

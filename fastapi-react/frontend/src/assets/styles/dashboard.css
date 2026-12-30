@@ -1,0 +1,12 @@
+.dashboard-stat-card {
+    background: transparent;
+    border: 1px solid var(--chakra-colors-border);
+    box-shadow: none;
+    border-radius: 8px;
+    color: white;
+}
+
+.dashboard-stat-card .chakra-card__body {
+    padding: 10px 12px;
+    gap: 4px;
+}

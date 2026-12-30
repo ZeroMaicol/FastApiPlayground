@@ -1,65 +1,61 @@
+
 import { Box, Flex, Text, Link, HStack, Button, Menu } from '@chakra-ui/react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
 
 function Navbar() {
     const { user, logout } = useAuth()
     const navigate = useNavigate()
+
     return (
         <Box
             bg="#20232b"
             borderBottom="1px solid #414653"
-            px={6}
+            px={{ base: 3, md: 6 }}
             py={3}
+            width="100%"
         >
-            <Flex align="center" justify="space-between">
-                <Text fontSize="lg" fontWeight="bold" color="white">
+            <Flex
+                align="center"
+                justify="space-between"
+                gap={3}
+                minW="0"
+                wrap="wrap"
+            >
+                <Text
+                    fontSize={{ base: 'md', md: 'lg' }}
+                    fontWeight="bold"
+                    color="white"
+                    whiteSpace="nowrap"
+                >
                     FastAPI Playground
                 </Text>
 
-                <HStack gap={6}>
-                    <Link asChild color="gray.300" _hover={{ color: 'white' }}>
-                        <NavLink
-                            to="/dashboard"
-                            style={({ isActive }) => ({
-                                color: isActive ? '#ffffff' : '#a0aec0',
-                                fontWeight: isActive ? '600' : '400',
-                                textDecoration: 'none',
-                            })}
-                        >
-                            Dashboard
-                        </NavLink>
+                <HStack
+                    gap={{ base: 3, md: 6 }}
+                    flexWrap="wrap"
+                    minW="0"
+                >
+                    <Link asChild color="gray.300">
+                        <NavLink to="/dashboard">Dashboard</NavLink>
                     </Link>
 
-                    <Link asChild color="gray.300" _hover={{ color: 'white' }}>
-                        <NavLink
-                            to="/customers"
-                            style={({ isActive }) => ({
-                                color: isActive ? '#ffffff' : '#a0aec0',
-                                fontWeight: isActive ? '600' : '400',
-                                textDecoration: 'none',
-                            })}
-                        >
-                            Customers
-                        </NavLink>
+                    <Link asChild color="gray.300">
+                        <NavLink to="/customers">Customers</NavLink>
                     </Link>
-                    <Link asChild color="gray.300" _hover={{ color: 'white' }}>
-                        <NavLink
-                            to="/tasks"
-                            style={({ isActive }) => ({
-                                color: isActive ? '#ffffff' : '#a0aec0',
-                                fontWeight: isActive ? '600' : '400',
-                                textDecoration: 'none',
-                            })}
-                        >
-                            Tasks
-                        </NavLink>
+
+                    <Link asChild color="gray.300">
+                        <NavLink to="/tasks">Tasks</NavLink>
                     </Link>
+
                     <Menu.Root>
                         <Menu.Trigger asChild>
-                            <Button variant="secondary">
-                                {user?.email}
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                maxW={{ base: '140px', md: 'none' }}
+                            >
+                                <Text truncate>{user?.email}</Text>
                             </Button>
                         </Menu.Trigger>
 

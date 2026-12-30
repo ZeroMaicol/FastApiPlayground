@@ -155,7 +155,7 @@ function Customers() {
     }
 
     return (
-        <Stack gap={6}>
+        <Stack gap={6} width="100%" minW="0">
             <Box mb={6}>
                 <HStack justify="space-between" align="center">
                     <Box>
@@ -176,43 +176,60 @@ function Customers() {
             {customersError && (
                 <p>Impossibile caricare i clienti.</p>
             )}
-            <SegmentGroup.Root
-                value={assignmentFilter}
-                onValueChange={(details) =>
-                    setAssignmentFilter(details.value as typeof assignmentFilter)
-                }
-            >
-                <SegmentGroup.Items
-                    items={[
-                        { label: 'Tutti', value: 'all' },
-                        { label: 'Assegnati', value: 'assigned' },
-                        { label: 'Assegnati a me', value: 'mine' },
-                        ...(user?.role === 'admin'
-                            ? [{ label: 'Non assegnati', value: 'unassigned' }]
-                            : []),
-                    ]}
-                />
-            </SegmentGroup.Root>
-            <SegmentGroup.Root
-                value={typeFilter}
-                onValueChange={(details) =>
-                    setTypeFilter(details.value as typeof typeFilter)
-                }
-            >
-                <SegmentGroup.Items
-                    items={[
-                        { label: 'Tutti', value: 'all' },
-                        { label: 'Persone fisiche', value: 'individual' },
-                        { label: 'Aziende', value: 'business' },
-                    ]}
-                />
-            </SegmentGroup.Root>
+            <Box width="100%" minW="0" overflowX="auto">
+                <SegmentGroup.Root
+                    value={assignmentFilter}
+                    onValueChange={(details) =>
+                        setAssignmentFilter(details.value as typeof assignmentFilter)
+                    }
+                    size="sm"
+                    width="fit-content"
+                    minW="max-content"
+                >
+                    <SegmentGroup.Items
+                        items={[
+                            { label: 'Tutti', value: 'all' },
+                            { label: 'Assegnati', value: 'assigned' },
+                            { label: 'Assegnati a me', value: 'mine' },
+                            ...(user?.role === 'admin'
+                                ? [{ label: 'Non assegnati', value: 'unassigned' }]
+                                : []),
+                        ]}
+                    />
+                </SegmentGroup.Root>
+            </Box>
+            <Box width="100%" minW="0" overflowX="auto">
+                <SegmentGroup.Root
+                    value={typeFilter}
+                    onValueChange={(details) =>
+                        setTypeFilter(details.value as typeof typeFilter)
+                    }
+                    size="sm"
+                    width="fit-content"
+                    minW="max-content"
+                >
+                    <SegmentGroup.Items
+                        items={[
+                            { label: 'Tutti', value: 'all' },
+                            { label: 'Persone fisiche', value: 'individual' },
+                            { label: 'Aziende', value: 'business' },
+                        ]}
+                    />
+                </SegmentGroup.Root>
+            </Box>
             <Box mb={4}>
-                <HStack maxW="450px">
+                <HStack
+                    width="100%"
+                    maxW={{ base: '100%', md: '450px' }}
+                    minW="0"
+                    align="center"
+                >
                     <Input
                         placeholder="Cerca cliente..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
+                        flex="1"
+                        minW="0"
                     />
 
                     {searchTerm && (
