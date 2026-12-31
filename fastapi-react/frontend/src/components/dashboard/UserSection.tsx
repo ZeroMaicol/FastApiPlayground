@@ -115,7 +115,7 @@ export default function UserSection({
     return updatedCustomer
   }
   return (
-    <Stack gap={6}>
+    <Stack gap={6} width="100%" minW="0">
       <Stack gap={6}>
         <Box>
           <Text fontSize="2xl" fontWeight="bold">
@@ -132,7 +132,7 @@ export default function UserSection({
         )}
         <SimpleGrid columns={{ base: 1, sm: 3 }} gap={4}>
           <Box
-            p={4}
+            p={{ base: 3, md: 5 }}
             borderWidth="1px"
             borderRadius="lg"
             bg="#252525"
@@ -148,7 +148,7 @@ export default function UserSection({
           </Box>
 
           <Box
-            p={4}
+            p={{ base: 3, md: 5 }}
             borderWidth="1px"
             borderRadius="lg"
             bg="#252525"
@@ -164,7 +164,7 @@ export default function UserSection({
           </Box>
 
           <Box
-            p={4}
+            p={{ base: 3, md: 5 }}
             borderWidth="1px"
             borderRadius="lg"
             bg="#252525"
@@ -181,12 +181,14 @@ export default function UserSection({
         </SimpleGrid>
       </Stack >
       <Box
-        p={5}
+        p={{ base: 3, md: 5 }}
         borderWidth="1px"
         borderRadius="lg"
         bg="#252525"
         color="#f5f5f5"
         borderColor="#444"
+        width="100%"
+        minW="0"
       >
         <Stack gap={4}>
           <Box>
@@ -253,7 +255,7 @@ export default function UserSection({
       </Box>
 
       <Box
-        p={5}
+        p={{ base: 3, md: 5 }}
         borderWidth="1px"
         borderRadius="lg"
         bg="#252525"
@@ -269,73 +271,76 @@ export default function UserSection({
               Gestisci gli account e visualizza i clienti assegnati.
             </Text>
           </Box>
-          <Table.Root
-            size="sm"
-            variant="outline"
-            colorPalette="blue"
-            bg="#252525"
-            color="#f5f5f5"
-          >
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeader>ID</Table.ColumnHeader>
-                <Table.ColumnHeader>Email</Table.ColumnHeader>
-                <Table.ColumnHeader>Ruolo</Table.ColumnHeader>
-                <Table.ColumnHeader>Clienti assegnati</Table.ColumnHeader>
-                <Table.ColumnHeader>Azioni</Table.ColumnHeader>
-              </Table.Row>
-            </Table.Header>
-
-            <Table.Body>
-              {users.map((item) => (
-                <Table.Row
-                  key={item.id}
-                >
-                  <Table.Cell>{item.id}</Table.Cell>
-                  <Table.Cell>{item.email}</Table.Cell>
-                  <Table.Cell>{item.role}</Table.Cell>
-                  <Table.Cell>{item.role === 'employee' ? (
-                    <Button
-                      onClick={() => setSelectedEmployee(item)}
-                      variant="secondary"
-                      type="button"
-                    >
-                      {employeeCustomers(item.id)}
-                    </Button>
-                  ) : (
-                    '-'
-                  )}</Table.Cell>
-                  <Table.Cell>
-                    {item.role === 'employee' && (
-                      <HStack gap={2}>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => {
-                            setEditingUserId(item.id)
-                            setEditEmployeeEmail(item.email)
-                            setEditEmployeePassword('')
-                            setEditEmployeeError('')
-                            setEditEmployeeSuccess('')
-                          }}
-                        >
-                          Modifica
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          onClick={() => setEmployeeToDelete(item)}
-                          disabled={deleteEmployeeLoading === item.id}
-                        >
-                          {deleteEmployeeLoading === item.id ? 'Eliminazione...' : 'Elimina'}
-                        </Button>
-                      </HStack>
-                    )}
-                  </Table.Cell>
+          <Box width="100%" overflowX="auto">
+            <Table.Root
+              size="sm"
+              variant="outline"
+              colorPalette="blue"
+              bg="#252525"
+              color="#f5f5f5"
+              minW="650px"
+            >
+              <Table.Header>
+                <Table.Row>
+                  <Table.ColumnHeader>ID</Table.ColumnHeader>
+                  <Table.ColumnHeader>Email</Table.ColumnHeader>
+                  <Table.ColumnHeader>Ruolo</Table.ColumnHeader>
+                  <Table.ColumnHeader>Clienti assegnati</Table.ColumnHeader>
+                  <Table.ColumnHeader>Azioni</Table.ColumnHeader>
                 </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
+              </Table.Header>
+
+              <Table.Body>
+                {users.map((item) => (
+                  <Table.Row
+                    key={item.id}
+                  >
+                    <Table.Cell>{item.id}</Table.Cell>
+                    <Table.Cell>{item.email}</Table.Cell>
+                    <Table.Cell>{item.role}</Table.Cell>
+                    <Table.Cell>{item.role === 'employee' ? (
+                      <Button
+                        onClick={() => setSelectedEmployee(item)}
+                        variant="secondary"
+                        type="button"
+                      >
+                        {employeeCustomers(item.id)}
+                      </Button>
+                    ) : (
+                      '-'
+                    )}</Table.Cell>
+                    <Table.Cell>
+                      {item.role === 'employee' && (
+                        <HStack gap={2}>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                              setEditingUserId(item.id)
+                              setEditEmployeeEmail(item.email)
+                              setEditEmployeePassword('')
+                              setEditEmployeeError('')
+                              setEditEmployeeSuccess('')
+                            }}
+                          >
+                            Modifica
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() => setEmployeeToDelete(item)}
+                            disabled={deleteEmployeeLoading === item.id}
+                          >
+                            {deleteEmployeeLoading === item.id ? 'Eliminazione...' : 'Elimina'}
+                          </Button>
+                        </HStack>
+                      )}
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table.Root>
+          </Box>
         </Stack>
       </Box>
       <Dialog.Root
@@ -457,7 +462,7 @@ export default function UserSection({
                       {selectedEmployeeCustomers.map((customer) => (
                         <Box
                           key={customer.id}
-                          p={3}
+                          p={{ base: 3, md: 5 }}
                           borderWidth="1px"
                           borderRadius="md"
                           cursor="pointer"

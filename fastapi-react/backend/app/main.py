@@ -5,6 +5,7 @@ from app.src.users.routes import router as user_router
 from app.src.organizations.routes import router as organization_router
 from app.src.customer_notes.routes import router as customer_note_router
 from app.src.customer_notes.routes import activity_router as note_activity_router
+from app.src.dashboard.routes import router as dashboard_router
 from app.src.tasks.routes import router as task_router
 from fastapi.responses import JSONResponse, HTMLResponse
 from app.core.security import verify_csrf_token
@@ -89,6 +90,7 @@ app.include_router(organization_router)
 app.include_router(customer_note_router)
 app.include_router(note_activity_router)
 app.include_router(task_router)
+app.include_router(dashboard_router)
 
 origins = [
     settings.FRONTEND_URL
