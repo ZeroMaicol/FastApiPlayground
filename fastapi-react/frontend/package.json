@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "typegen": "chakra typegen src/theme.ts",
+    "build": "npm run typegen && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
@@ -19,6 +20,7 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@chakra-ui/cli": "^3.29.0",
     "@eslint/js": "^10.0.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
