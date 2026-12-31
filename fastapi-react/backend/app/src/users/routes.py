@@ -53,7 +53,7 @@ def login_user(
             value=token.access_token,
             httponly=True,
             secure=settings.COOKIE_SECURE,
-            samesite="lax",
+            samesite="none",
             max_age=settings.JWT_EXPIRATION * 60,
             path="/"
         )
@@ -70,14 +70,14 @@ def logout_user(response: Response):
         key="access_token",
         httponly=True,
         secure=settings.COOKIE_SECURE,
-        samesite="lax",
+        samesite="none",
         path="/"
     )
     response.delete_cookie(
         key="csrf_token",
         httponly=False,
         secure=settings.COOKIE_SECURE,
-        samesite="lax",
+        samesite="none",
         path="/"
     )
     return {"message": "Logout effettuato"}
@@ -90,7 +90,7 @@ def get_csrf_token(response: Response):
         value=csrf_token,
         httponly=False,
         secure=settings.COOKIE_SECURE,
-        samesite="lax",
+        samesite="none",
         max_age=settings.JWT_EXPIRATION * 60,
         path="/"
     )
