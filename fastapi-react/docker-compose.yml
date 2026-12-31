@@ -32,6 +32,8 @@ services:
       JWT_ALGORITHM: ${JWT_ALGORITHM}
       CSRF_SECRET: ${CSRF_SECRET}
       FRONTEND_URL: ${FRONTEND_URL}
+    volumes:
+      - ./backend/alembic:/app/alembic
     develop:
       watch:
         - action: sync
