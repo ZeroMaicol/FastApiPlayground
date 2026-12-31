@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     @property
     def COOKIE_SECURE(self) -> bool:
         return self.ENVIRONMENT == "production"
+    
+    @property
+    def COOKIE_SAMESITE(self) -> str:
+        return "none" if self.ENVIRONMENT == "production" else "lax"
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

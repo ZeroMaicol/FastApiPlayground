@@ -1,4 +1,5 @@
 import api from './api'
+import { resetCsrfToken } from './api'
 
 type LoginCredentials = {
   email: string
@@ -32,6 +33,7 @@ export async function registerUser(data: RegisterData) {
 
 export async function logoutUser() {
   await api.post('/users/logout')
+  resetCsrfToken()
 }
 
 export async function getCurrentUser() {
