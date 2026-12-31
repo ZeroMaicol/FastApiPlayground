@@ -38,12 +38,13 @@ api.interceptors.request.use(async (config) => {
 
     await csrfRequest
     csrfToken = getCsrfToken()
+    console.log('CSRF token disponibile:', Boolean(csrfToken))
   }
 
   if (!csrfToken) {
     throw new Error('CSRF token non disponibile')
   }
-
+  console.log('Invio richiesta:', config.method, config.url)
   config.headers.set('X-CSRF-Token', csrfToken)
 
   return config
