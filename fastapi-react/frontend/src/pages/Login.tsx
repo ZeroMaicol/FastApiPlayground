@@ -10,6 +10,7 @@ import {
   Link as ChakraLink,
   Stack,
   Text,
+  Spinner,
 } from '@chakra-ui/react'
 import axios from 'axios'
 
@@ -60,7 +61,28 @@ function Login() {
   }
 
   if (authLoading) {
-    return <p>Caricamento...</p>
+    return (
+      <Box
+        minH="100vh"
+        display="flex"
+        flexDirection="column"
+        alignItems="center"
+        justifyContent="center"
+        gap={4}
+        bg="#1a1a1a"
+        color="#f5f5f5"
+      >
+        <Heading size="lg">
+          FastApiPlayground
+        </Heading>
+
+        <Spinner size="lg" color="blue.300" />
+
+        <Text fontSize="sm" color="fg.muted">
+          Verifica sessione...
+        </Text>
+      </Box>
+    )
   }
 
   if (isAuthenticated && !message) {

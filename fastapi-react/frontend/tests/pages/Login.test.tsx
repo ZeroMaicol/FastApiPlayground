@@ -82,7 +82,12 @@ describe('Login', () => {
     it('shows loading while authentication is loading', () => {
         renderLogin({ authLoading: true })
 
-        expect(screen.getByText('Caricamento...')).toBeInTheDocument()
+        expect(screen.getByRole('heading', {
+            name: 'FastApiPlayground'
+        })).toBeInTheDocument()
+
+        expect(screen.getByText('Verifica sessione...')).toBeInTheDocument()
+
         expect(screen.queryByRole('heading', { name: 'Accedi' }))
             .not.toBeInTheDocument()
     })
