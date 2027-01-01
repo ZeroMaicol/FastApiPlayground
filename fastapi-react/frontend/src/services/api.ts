@@ -1,7 +1,9 @@
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  baseURL: import.meta.env.PROD
+    ? '/api'
+    : import.meta.env.VITE_API_URL || 'http://localhost:8000',
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -18,7 +20,7 @@ api.interceptors.request.use(async (config) => {
   const method = config.method?.toUpperCase()
 
   const unsafeMethods = ['POST', 'PUT', 'PATCH', 'DELETE']
-  
+
 
   if (!method || !unsafeMethods.includes(method)) {
     return config
