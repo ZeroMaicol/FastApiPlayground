@@ -68,6 +68,9 @@ The project provides an organization-based environment where administrators and 
 - Docker Compose
 - Git and GitHub
 - GitHub Actions
+- Neon
+- Render
+- Vercel
 
 ## Project Structure
 
@@ -123,7 +126,8 @@ FastApiPlayground/
 │   │   │   ├── pages/
 │   │   │   └── utils/
 │   │   ├── DockerFile
-│   │   └── package.json
+│   │   ├── package.json
+│   │   └── vercel.json
 │   ├── .env.example
 │   └── docker-compose.yml
 ├── .gitignore
@@ -197,13 +201,65 @@ The application will be available at:
 - **Backend:** http://localhost:8000
 - **API documentation:** http://localhost:8000/docs
 
+## Deployment
+
+The application is deployed using the following services:
+
+| Component | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend | Render |
+| PostgreSQL Database | Neon |
+| Source Code & CI | GitHub |
+
+### Production URLs
+
+- **Application:** https://fast-api-playground.vercel.app
+- **Backend API:** https://fastapiplayground.onrender.com
+- **API Documentation:** https://fastapiplayground.onrender.com/docs
+
+### Deployment Architecture
+
+The frontend is hosted on Vercel and communicates with the FastAPI backend hosted on Render.
+
+API requests are routed through a same-origin proxy configured in `frontend/vercel.json`. This allows the frontend to communicate with the backend through the Vercel domain, avoiding third-party cookie restrictions.
+
+The backend connects to a PostgreSQL database hosted on Neon.
+
+### Environment Variables
+
+Production environment variables are configured directly through the respective hosting platforms.
+
+- **Render:** Backend configuration, database connection, authentication secrets, and application settings.
+- **Neon:** Managed PostgreSQL database.
+
+The frontend uses a same-origin API proxy, so no production API URL environment variable is required.
+
+Sensitive values and production secrets are never committed to the repository.
+
+### Deployment Workflow
+
+The project uses GitHub as its source repository.
+
+Changes are developed on feature branches and merged into `main` through Pull Requests.
+
+Both GitHub Actions workflows automatically run backend and frontend tests on Pull Requests targeting `main` and on pushes to `main`.
+
+Vercel automatically deploys the frontend when changes are pushed to `main`.
+
+Render deploys the backend after the required GitHub Actions CI checks have passed.
+
+Database schema changes are managed using Alembic migrations.
+
 ## Database Migrations
 
 The project uses **Alembic** to manage PostgreSQL database schema migrations.
 
 Migration scripts are stored in `backend/alembic/versions/`, while the Alembic configuration is defined in `backend/alembic.ini`.
 
-Migrations are managed manually and are not executed automatically when the backend container starts.
+Migrations are not executed automatically when the backend container starts in the local Docker environment. They can be applied manually using the commands below.
+
+In production, pending migrations are automatically applied during the Render backend build process using `alembic upgrade head`.
 
 When using Docker Compose, the Alembic directory is mounted as a volume. This means migration files generated inside the backend container are automatically saved to the corresponding local project directory.
 
@@ -265,7 +321,9 @@ Environment:
 
 ### Frontend Tests
 
-The frontend workflow runs on every Pull Request.
+The frontend workflow runs on:
+- Pushes to `main`.
+- Pull Requests targeting `main`.
 
 Environment:
 - Ubuntu Latest
@@ -303,4 +361,5 @@ This project was developed as a practical learning experience to strengthen full
 - Writing automated tests.
 - Containerizing applications with Docker.
 - Using GitHub workflows for version control and continuous integration.
+- Deploying full-stack applications to production environments.
 
