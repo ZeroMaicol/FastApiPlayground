@@ -8,44 +8,39 @@ const api = axios.create({
   },
 })
 
+let csrfTokenValue: string | null = null
 let csrfRequest: Promise<void> | null = null
-
-function getCsrfToken(): string | undefined {
-  const cookie = document.cookie
-    .split('; ')
-    .find((item) => item.startsWith('csrf_token='))
-
-  return cookie?.substring('csrf_token='.length)
+export function resetCsrfToken() {
+  csrfTokenValue = null
 }
 
 api.interceptors.request.use(async (config) => {
   const method = config.method?.toUpperCase()
 
   const unsafeMethods = ['POST', 'PUT', 'PATCH', 'DELETE']
+  
 
   if (!method || !unsafeMethods.includes(method)) {
     return config
   }
 
-  let csrfToken = getCsrfToken()
-
-  if (!csrfToken) {
-    csrfRequest ??= api.get('/users/csrf')
-      .then(() => undefined)
+  if (!csrfTokenValue) {
+    csrfRequest ??= api.get<{ csrf_token: string }>('/users/csrf')
+      .then((response) => {
+        csrfTokenValue = response.data.csrf_token
+      })
       .finally(() => {
         csrfRequest = null
       })
 
     await csrfRequest
-    csrfToken = getCsrfToken()
-    console.log('CSRF token disponibile:', Boolean(csrfToken))
   }
 
-  if (!csrfToken) {
+  if (!csrfTokenValue) {
     throw new Error('CSRF token non disponibile')
   }
-  console.log('Invio richiesta:', config.method, config.url)
-  config.headers.set('X-CSRF-Token', csrfToken)
+
+  config.headers.set('X-CSRF-Token', csrfTokenValue)
 
   return config
 })
